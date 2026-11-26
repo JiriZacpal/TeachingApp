@@ -88,7 +88,7 @@ Pokud `git status` uvádí `No commits yet`, postupuj takto:
 ```powershell
 git add .
 git diff --cached --name-only
-git commit -m "Initial commit - TaskHub 2.0"
+git commit -m "Initial commit - TeachingApp"
 git push -u origin main
 ```
 
