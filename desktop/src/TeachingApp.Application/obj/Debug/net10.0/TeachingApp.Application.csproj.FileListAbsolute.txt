@@ -1,0 +1,16 @@
+D:\programy\TeachingApp\desktop\src\TeachingApp.Application\bin\Debug\net10.0\TeachingApp.Application.deps.json
+D:\programy\TeachingApp\desktop\src\TeachingApp.Application\bin\Debug\net10.0\TeachingApp.Application.dll
+D:\programy\TeachingApp\desktop\src\TeachingApp.Application\bin\Debug\net10.0\TeachingApp.Application.pdb
+D:\programy\TeachingApp\desktop\src\TeachingApp.Application\bin\Debug\net10.0\TeachingApp.Domain.dll
+D:\programy\TeachingApp\desktop\src\TeachingApp.Application\bin\Debug\net10.0\TeachingApp.Domain.pdb
+D:\programy\TeachingApp\desktop\src\TeachingApp.Application\obj\Debug\net10.0\TeachingApp.Application.csproj.AssemblyReference.cache
+D:\programy\TeachingApp\desktop\src\TeachingApp.Application\obj\Debug\net10.0\TeachingApp.Application.GeneratedMSBuildEditorConfig.editorconfig
+D:\programy\TeachingApp\desktop\src\TeachingApp.Application\obj\Debug\net10.0\TeachingApp.Application.AssemblyInfoInputs.cache
+D:\programy\TeachingApp\desktop\src\TeachingApp.Application\obj\Debug\net10.0\TeachingApp.Application.AssemblyInfo.cs
+D:\programy\TeachingApp\desktop\src\TeachingApp.Application\obj\Debug\net10.0\TeachingApp.Application.csproj.CoreCompileInputs.cache
+D:\programy\TeachingApp\desktop\src\TeachingApp.Application\obj\Debug\net10.0\TeachingApp.Application.sourcelink.json
+D:\programy\TeachingApp\desktop\src\TeachingApp.Application\obj\Debug\net10.0\Teaching.41AC866E.Up2Date
+D:\programy\TeachingApp\desktop\src\TeachingApp.Application\obj\Debug\net10.0\TeachingApp.Application.dll
+D:\programy\TeachingApp\desktop\src\TeachingApp.Application\obj\Debug\net10.0\refint\TeachingApp.Application.dll
+D:\programy\TeachingApp\desktop\src\TeachingApp.Application\obj\Debug\net10.0\TeachingApp.Application.pdb
+D:\programy\TeachingApp\desktop\src\TeachingApp.Application\obj\Debug\net10.0\ref\TeachingApp.Application.dll
