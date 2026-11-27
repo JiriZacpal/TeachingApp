@@ -10,12 +10,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\init.ps1 -Destination D:\p
 Skript odmítne existující cílový adresář; při chybě může zůstat částečně vytvořený projekt. `-SkipRestore` vynechá instalaci balíčků (včetně volitelných .NET závislostí). Nic nenasazuje do cloudu.
 
 ## Lokální spuštění
-- Desktop: `dotnet run --project desktop/src/TeachingApp.Desktop` (Windows). Zatím výchozí WPF okno.
+- Desktop: `dotnet run --project desktop/src/TeachingApp.Desktop` (Windows). Při startu inicializuje lokální SQLite databázi, pak otevře WPF okno.
 - Web: `cd web; npm run dev` (zatím výchozí React obrazovka, ne instalovatelná PWA).
 - Worker: `cd worker; npm run db:local; npm run dev`. Ověření `http://localhost:8787/api/v1/health`. Lokální Wrangler používá zástupné ID databáze; pro vzdálené prostředí je nutné vytvořit skutečnou D1 (`npx wrangler d1 create teachingapp`) a nahradit ID. Vzdálené migrace a deploy až po schválení infrastruktury a bezpečnostní implementaci.
 
 ## Databáze
-`schema.sql` je výchozí společná migrace; `local.sql` je pouze pro SQLite na desktopu. V cílovém projektu je kanonická cloudová migrace `worker/migrations/0001_initial.sql`; kopii v `database/` udržujte shodnou. Další změny zavádějte verzovanými migracemi, ne přepisem již aplikované migrace. EF Core model a inicializaci desktopové DB je ještě nutné implementovat; SQL lze zkusit přes Python:
+`worker/migrations/0001_initial.sql` je kanonické společné schéma (kopie je v `database/schema.sql`); `database/local.sql` doplňuje tabulky pouze pro SQLite. Desktop při prvním spuštění aplikuje obě SQL migrace v transakcích a eviduje je v `__teachingapp_migrations`. Další změny zavádějte novými verzovanými skripty, nikdy nepřepisujte již aplikovanou migraci. Pokud aplikace najde existující DB bez migračního záznamu, ověří úplnost známého schématu a bezpečně ji převezme; neúplnou či neznámou DB odmítne změnit. EF Core mapuje akademické roky, předměty, jejich verze a lekce. Samostatná tabulka akademických semestrů zatím neexistuje: semestr je uložen jako `LS`/`ZS` přímo ve verzi předmětu. DB a logy desktopu jsou v `%LocalAppData%\TeachingApp` (`teachingapp.db`, `logs`).
 
 ```powershell
 python -c "import sqlite3,pathlib; c=sqlite3.connect('teachingapp.db'); c.executescript(pathlib.Path('database/schema.sql').read_text(encoding='utf-8')); c.executescript(pathlib.Path('database/local.sql').read_text(encoding='utf-8')); c.close()"
@@ -31,4 +31,4 @@ V adresáři tools/notebook-exporter vytvořte `python -m venv .venv`, pak `.\.v
 - Losování: jediný INSERT SELECT nad dostupnými otázkami s unikátními omezeními, ověření identity a stavu kandidáta; opakovaný požadavek vrací již přidělený slot. Žádné offline losování.
 - API musí kontrolovat členství a oprávnění, vazbu bodů na skutečnou skupinu studenta, vazbu aktivity na bodový záznam, rozsahy bodů, archivaci materiálů a neměnnost auditní historie. SQL kontroluje řadu, nikoli všechny doménové invarianty.
 - Před cloudem ověřte povolení UPOL, identitu/SSO, STAG API, Nextcloud, TaskHub API. Nepublikujte neveřejné soubory ani výsledky bez autorizace. Žádné osobní údaje do Gitu. Pro ostrý provoz zálohy, audit, retenční pravidla, testy obnovy a bezpečnosti.
-- První funkční etapa: EF Core model a inicializace SQLite, seznam předmětů, verze předmětů, lekce, lokální cesty. Další: materiály, rozvrh, poté synchronizace a web.
+- Základ persistence: EF Core model a inicializace SQLite, repozitáře a aplikační služby pro akademické roky, předměty a jejich verze. Následuje UI seznamu předmětů a lekcí, lokální cesty, materiály, rozvrh, synchronizace a web.

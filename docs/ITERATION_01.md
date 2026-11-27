@@ -47,13 +47,13 @@ Závislosti: žádné. Výstup: sestavitelné vývojové prostředí.
 
 Závislosti: 1.1. Výstup: funkční lokální persistence a aplikační služby.
 
-- [ ] **TA-05 – Vytvořit doménové entity.** AcademicYear, AcademicSemester (po ověření schématu), Course, CourseEdition, Lesson a výčtové typy. Hotovo: entity odpovídají SQL a jsou nezávislé na WPF.
-- [ ] **TA-06 – Implementovat TeachingAppDbContext.** EF Core, SQLite, konfigurace entit, klíče a vazby. Hotovo: testovací databáze podporuje základní čtení a zápis a vynucuje cizí klíče.
-- [ ] **TA-07 – Implementovat inicializaci databáze.** První spuštění a verzované migrace včetně bezpečné aktualizace existující DB. Hotovo: opakované spuštění zachová data.
-- [ ] **TA-08 – Vytvořit repozitáře a dotazovací služby.** Rozhraní v Application, implementace v Infrastructure. Hotovo: CRUD a seznamy lze testovat bez UI.
-- [ ] **TA-09 – Implementovat aplikační služby.** AcademicYearService, CourseService, CourseEditionService, validace a DTO. Hotovo: základní operace fungují a odmítají neplatná data.
-- [ ] **TA-10 – Nastavit Dependency Injection.** Registrace služeb, DbContextFactory a ViewModelů. Hotovo: aplikace získává závislosti přes DI a správně ukončuje databázové kontexty.
-- [ ] **TA-11 – Implementovat logování a ošetření chyb.** Serilog a centrální zpracování výjimek. Hotovo: chyby jsou dohledatelné bez úniku citlivých údajů; UI zobrazí srozumitelnou zprávu.
+- [x] **TA-05 – Vytvořit doménové entity.** AcademicYear, Course, CourseEdition, Lesson a výčtové typy. Samostatná entita AcademicSemester nebyla vytvořena, protože schéma používá hodnotu LS/ZS přímo v course_editions.
+- [x] **TA-06 – Implementovat TeachingAppDbContext.** EF Core, SQLite, konfigurace entit, klíče a vazby. Integrační test ověřuje čtení, zápis i vynucování cizích klíčů.
+- [x] **TA-07 – Implementovat inicializaci databáze.** První spuštění a verzované SQL migrace včetně převzetí úplné existující DB; neznámé nebo neúplné schéma se bezpečně odmítne. Opakované spuštění zachovává data.
+- [x] **TA-08 – Vytvořit repozitáře a dotazovací služby.** Rozhraní v Application, implementace v Infrastructure s asynchronním CRUD a filtrováním.
+- [x] **TA-09 – Implementovat aplikační služby.** AcademicYearService, CourseService, CourseEditionService, validace a DTO.
+- [x] **TA-10 – Nastavit Dependency Injection.** Registrace služeb, DbContextFactory a hlavního ViewModelu; WPF provider se při ukončení aplikace uvolní.
+- [x] **TA-11 – Implementovat logování a ošetření chyb.** Serilog a centrální WPF/Task výjimky; UI zobrazuje obecnou zprávu a log neukládá text výjimky.
 
 ## 1.3 Hlavní okno a design
 
