@@ -6,7 +6,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Serilog;
 using TeachingApp.Application.Services;
 using TeachingApp.Infrastructure;
+using TeachingApp.Infrastructure.Settings;
+using TeachingApp.Desktop.Features.Settings;
 using TeachingApp.Infrastructure.Persistence;
+using TeachingApp.Desktop.Features.Dashboard;
+using TeachingApp.Desktop.Services;
+using TeachingApp.Desktop.Features.Periods;
 
 namespace TeachingApp.Desktop;
 
@@ -24,7 +29,22 @@ public partial class App : System.Windows.Application
         try
         {
             ConfigureLogging();
-            var databasePath = GetDatabasePath();
+            var settings = new SettingsService();
+            settings.Load();
+            var backup = new DatabaseBackupService();
+            try
+            {
+                settings.ApplyPendingDatabaseChange(backup);
+            }
+            catch (Exception exception)
+            {
+                LogException(exception, "database relocation");
+                MessageBox.Show(
+                    "Změna umístění databáze se nezdařila: " + exception.Message +
+                    "\nAplikace použije původní databázi. V Nastavení můžete opravit cílovou cestu nebo změnu zrušit výběrem původní cesty.",
+                    "TeachingApp", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            var databasePath = settings.Current.DatabasePath;
             var connectionString = new SqliteConnectionStringBuilder
             {
                 DataSource = databasePath,
@@ -32,15 +52,28 @@ public partial class App : System.Windows.Application
             }.ToString();
 
             var services = new ServiceCollection();
+            services.AddSingleton(settings);
+            services.AddSingleton(backup);
+            services.AddSingleton<SettingsViewModel>();
+            services.AddTransient<SettingsView>();
             services.AddTeachingAppInfrastructure(connectionString);
             services.AddTransient<AcademicYearService>();
             services.AddTransient<CourseService>();
             services.AddTransient<CourseEditionService>();
+            services.AddTransient<AcademicSemesterService>();
+            services.AddSingleton<PeriodSelectionService>();
+            services.AddTransient<AcademicPeriodsViewModel>();
+            services.AddTransient<AcademicPeriodsView>();
+            services.AddSingleton<INavigationService, NavigationService>();
+            services.AddSingleton<IDialogService, DialogService>();
+            services.AddSingleton<DashboardViewModel>();
+            services.AddTransient<DashboardView>();
             services.AddSingleton<MainWindowViewModel>();
             services.AddSingleton<MainWindow>();
             _serviceProvider = services.BuildServiceProvider();
 
             await _serviceProvider.GetRequiredService<IDatabaseInitializer>().InitializeAsync();
+            await _serviceProvider.GetRequiredService<PeriodSelectionService>().ReloadAsync();
             var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
             MainWindow = mainWindow;
             mainWindow.Show();
@@ -49,7 +82,7 @@ public partial class App : System.Windows.Application
         {
             LogException(exception, "application startup");
             MessageBox.Show(
-                "Aplikaci se nepodařilo spustit. Podrobnosti jsou uložené v místním logu aplikace.",
+                "Aplikaci se nepodařilo spustit. " + exception.Message + "\nPodrobnosti jsou uložené v místním logu aplikace.",
                 "TeachingApp",
                 MessageBoxButton.OK,
                 MessageBoxImage.Error);
@@ -80,15 +113,6 @@ public partial class App : System.Windows.Application
                 retainedFileCountLimit: 14,
                 shared: true)
             .CreateLogger();
-    }
-
-    private static string GetDatabasePath()
-    {
-        var dataDirectory = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "TeachingApp");
-        Directory.CreateDirectory(dataDirectory);
-        return Path.Combine(dataDirectory, "teachingapp.db");
     }
 
     private static void LogException(Exception exception, string context)

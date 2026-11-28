@@ -6,6 +6,7 @@ namespace TeachingApp.Infrastructure.Persistence;
 public sealed class TeachingAppDbContext(DbContextOptions<TeachingAppDbContext> options) : DbContext(options)
 {
     public DbSet<AcademicYear> AcademicYears => Set<AcademicYear>();
+    public DbSet<AcademicSemester> AcademicSemesters => Set<AcademicSemester>();
 
     public DbSet<Course> Courses => Set<Course>();
 

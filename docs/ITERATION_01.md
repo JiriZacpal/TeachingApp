@@ -59,30 +59,30 @@ Závislosti: 1.1. Výstup: funkční lokální persistence a aplikační služby
 
 Závislosti: 1.2. Výstup: jednotné rozhraní a navigace.
 
-- [ ] **TA-12 – Vytvořit MainWindow.** Hlavička, navigace, obsahová oblast, stavový řádek. Hotovo: rozhraní je použitelné i na notebooku a při DPI škálování.
-- [ ] **TA-13 – Implementovat navigační službu.** Přepínání obrazovek v hlavním okně. Hotovo: navigace funguje bez zbytečných nových oken.
-- [ ] **TA-14 – Vytvořit postranní menu.** Přehled, Předměty, Rozvrh, Materiály, Studenti, Hodnocení, Zkoušení, Úkoly, Nastavení. Hotovo: dostupné moduly fungují, budoucí jsou neaktivní.
-- [ ] **TA-15 – Definovat společné styly.** Barvy, typografie, ikony, tlačítka, DataGrid, formuláře, tooltipy. Hotovo: styly jsou ve sdílených ResourceDictionary a ovládání je čitelné při různém DPI.
-- [ ] **TA-16 – Vytvořit společné dialogy.** Potvrzení, chybová hlášení, editační formuláře. Hotovo: dialogy mají konzistentní ovládání, potvrzení a možnost zrušení.
-- [ ] **TA-17 – Vytvořit Dashboard.** Zobraz aktuální období a počet evidovaných předmětů. Hotovo: údaje pocházejí ze služeb, nikoli z fiktivních konstant.
+- [x] **TA-12 – Vytvořit MainWindow.** Hlavička, navigace, obsahová oblast a stavový řádek jsou implementované; rozhraní reaguje na změnu velikosti a DPI.
+- [x] **TA-13 – Implementovat navigační službu.** Jediná obsahová oblast mění obrazovky pomocí `INavigationService` a události změny cíle.
+- [x] **TA-14 – Vytvořit postranní menu.** Nabídka obsahuje Přehled, Předměty, Rozvrh, Materiály, Studenty, Hodnocení, Zkoušení, Úkoly a Nastavení. Přehled je dostupný; budoucí moduly jsou neaktivní.
+- [x] **TA-15 – Definovat společné styly.** Sdílené ResourceDictionary pro barvy, typografii, tlačítka, formuláře a DataGrid.
+- [x] **TA-16 – Vytvořit společné dialogy.** `DialogService` poskytuje potvrzení, informaci a chybovou zprávu v jednotném okně s možností zrušení.
+- [x] **TA-17 – Vytvořit Dashboard.** Přehled načítá nejaktuálnější akademický rok a počet předmětů přes `AcademicYearService` a `CourseService`.
 
 ## 1.4 Nastavení aplikace
 
 Závislosti: 1.2; UI využívá 1.3. Výstup: trvale uložená lokální konfigurace.
 
-- [ ] **TA-18 – Implementovat SettingsService.** Načítání a ukládání lokálního nastavení. Hotovo: nastavení přežije restart.
-- [ ] **TA-19 – Vytvořit obrazovku Nastavení.** Kořenová složka výuky, cesta k DB, VS Code, Python. Hotovo: uživatel může cesty vybrat a uložit; změna umístění DB nesmí potichu ztratit data.
-- [ ] **TA-20 – Implementovat ověření cest.** Kontrola adresářů a externích nástrojů. Hotovo: chybějící či neplatná cesta je jasně indikována.
-- [ ] **TA-21 – Implementovat zálohu databáze.** Použij konzistentní SQLite backup mechanismus, nikoli prosté kopírování otevřené DB. Hotovo: záloha je čitelná a prošla kontrolou integrity.
+- [x] **TA-18 – Implementovat SettingsService.** Načítání a ukládání lokálního nastavení. Hotovo: nastavení přežije restart.
+- [x] **TA-19 – Vytvořit obrazovku Nastavení.** Kořenová složka výuky, cesta k DB, VS Code, Python. Hotovo: uživatel může cesty vybrat a uložit; změna umístění DB nesmí potichu ztratit data.
+- [x] **TA-20 – Implementovat ověření cest.** Kontrola adresářů a externích nástrojů. Hotovo: chybějící či neplatná cesta je jasně indikována.
+- [x] **TA-21 – Implementovat zálohu databáze.** Použij konzistentní SQLite backup mechanismus, nikoli prosté kopírování otevřené DB. Hotovo: záloha je čitelná a prošla kontrolou integrity.
 
 ## 1.5 Akademické roky a semestry
 
 Závislosti: 1.2–1.4. Výstup: správa historických a aktuálních období.
 
-- [ ] **TA-22 – Vytvořit správu akademických roků.** Založení, editace, archivace. Hotovo: nelze vytvořit duplicitu; historie zůstává zachována.
-- [ ] **TA-23 – Implementovat nastavení semestrů.** ZS/LS, začátek a konec výuky, zkouškové období. Hotovo: validace dat a uložení fungují; případná nová tabulka academic_semesters má migraci.
-- [ ] **TA-24 – Implementovat globální výběr období.** Akademický rok a semestr v hlavním okně. Hotovo: výběr se promítne do seznamů a zůstane po restartu.
-- [ ] **TA-25 – Vytvořit průvodce novým akademickým rokem.** Výběr předmětů k převzetí; využij kopírovací službu TA-31 po jejím dokončení. Hotovo: vzniknou nové verze bez přenosu studentů, bodů či docházky.
+- [x] **TA-22 – Vytvořit správu akademických roků.** Založení, editace, archivace. Hotovo: nelze vytvořit duplicitu; historie zůstává zachována.
+- [x] **TA-23 – Implementovat nastavení semestrů.** ZS/LS, začátek a konec výuky, zkouškové období. Hotovo: validace dat a uložení fungují; tabulka `academic_semesters` a archivace mají migraci `0003_academic_periods`.
+- [x] **TA-24 – Implementovat globální výběr období.** Akademický rok a semestr v hlavním okně. Hotovo: výběr filtruje seznam verzí a počty na přehledu a zůstane po restartu. Další moduly použijí stejný `PeriodSelectionService`.
+- [x] **TA-25 – Vytvořit průvodce novým akademickým rokem.** Výběr předmětů k převzetí; sdílená služba `ICourseEditionCopyService` transakčně založí rok, vybrané verze a jejich lekce s novými UUID. Studenti, body, docházka a výsledky se nepřenášejí. TA-31 rozšíří stejnou službu pro samostatné kopírování verzí v modulu Předměty.
 
 ## 1.6 Evidence předmětů
 
@@ -128,7 +128,7 @@ Navržené rozšíření `academic_semesters`:
 | teaching_start / teaching_end | Období výuky |
 | exam_start / exam_end | Zkouškové období |
 
-Před implementací rozhodni, zda course_editions použije semester_id nebo stávající složenou vazbu roku a semestru. Nevytvářej dva nezávislé zdroje stejné informace. Migrace musí zachovat existující záznamy. Akademické termíny zadává uživatel; nevymýšlej skutečné termíny UPOL.
+Implementováno se stávající dvojicí `academic_year_id` + ZS/LS. `academic_semesters` má složený primární klíč `(academic_year_id, semester_type)` bez dalšího UUID a obsahuje pouze termíny. `course_editions` si zachovává původní vazbu, takže existující verze nevyžadují doplnění smyšlených termínů. Termíny zadává uživatel; nová migrace zachovává původní záznamy. Datum konce výuky musí předcházet začátku zkouškového, oba intervaly leží uvnitř roku a ZS/LS se nepřekrývají. Zmenšení roku nesmí vyloučit uložený semestr.
 
 Předmět je trvalá entita; verze předmětu je konkrétní akademický rok a semestr. Lekce patří k verzi předmětu. Lokální cesta patří k verzi a není publikována do cloudu.
 

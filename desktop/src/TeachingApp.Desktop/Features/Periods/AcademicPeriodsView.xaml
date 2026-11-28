@@ -1,0 +1,41 @@
+<UserControl x:Class="TeachingApp.Desktop.Features.Periods.AcademicPeriodsView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:controls="clr-namespace:TeachingApp.Desktop.Controls" Loaded="OnLoaded">
+ <DockPanel Margin="24">
+  <TextBlock DockPanel.Dock="Top" Text="Akademické roky a semestry" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,16"/>
+  <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,12,0,0" AutomationProperties.LiveSetting="Polite"/>
+  <TabControl>
+   <TabControl.Style><Style TargetType="TabControl"><Style.Triggers><DataTrigger Binding="{Binding IsBusy}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers></Style></TabControl.Style>
+   <TabItem Header="Roky a semestry">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16">
+     <TextBlock Text="Vyberte rok včetně archivovaných, nebo založte nový. Archivace nemaže historii." TextWrapping="Wrap"/>
+     <DataGrid ItemsSource="{Binding Years}" SelectedItem="{Binding SelectedYear}" IsReadOnly="True" Height="150" SelectionMode="Single" Margin="0,8,0,12">
+      <DataGrid.Columns><DataGridTextColumn Header="Rok" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Od" Binding="{Binding StartsOn, StringFormat=dd.MM.yyyy}"/><DataGridTextColumn Header="Do" Binding="{Binding EndsOn, StringFormat=dd.MM.yyyy}"/><DataGridCheckBoxColumn Header="Archiv" Binding="{Binding Archived}"/></DataGrid.Columns>
+     </DataGrid>
+     <Button Content="Nový rok" Command="{Binding NewCommand}" HorizontalAlignment="Left" Margin="0,0,0,8"/>
+     <TextBlock Text="Název akademického roku"/><TextBox Text="{Binding YearName, UpdateSourceTrigger=PropertyChanged}"/>
+     <WrapPanel Margin="0,8"><StackPanel Margin="0,0,16,0"><TextBlock Text="Začátek roku"/><controls:FormattedDatePicker SelectedDate="{Binding YearStart}"/></StackPanel><StackPanel><TextBlock Text="Konec roku"/><controls:FormattedDatePicker SelectedDate="{Binding YearEnd}"/></StackPanel></WrapPanel>
+     <WrapPanel><Button Content="Uložit rok" Command="{Binding SaveYearCommand}" Style="{StaticResource PrimaryButton}"/><Button Content="Archivovat / obnovit" Command="{Binding ToggleArchiveCommand}" Margin="12,0,0,0" Style="{StaticResource SecondaryButton}"/></WrapPanel>
+     <TextBlock Text="Termíny semestru" FontSize="18" FontWeight="SemiBold" Margin="0,24,0,8"/>
+     <ComboBox ItemsSource="{Binding SemesterOptions}" SelectedItem="{Binding SelectedSemester}" DisplayMemberPath="Label" Width="140" HorizontalAlignment="Left"/>
+     <TextBlock Text="Zadejte vlastní termíny. Výuka a zkouškové musí být uvnitř roku; ZS a LS se nesmějí překrývat." TextWrapping="Wrap" Margin="0,8"/>
+     <WrapPanel><StackPanel Margin="0,0,16,8"><TextBlock Text="Výuka od"/><controls:FormattedDatePicker SelectedDate="{Binding TeachingStart}"/></StackPanel><StackPanel Margin="0,0,16,8"><TextBlock Text="Výuka do"/><controls:FormattedDatePicker SelectedDate="{Binding TeachingEnd}"/></StackPanel><StackPanel Margin="0,0,16,8"><TextBlock Text="Zkouškové od"/><controls:FormattedDatePicker SelectedDate="{Binding ExamStart}"/></StackPanel><StackPanel><TextBlock Text="Zkouškové do"/><controls:FormattedDatePicker SelectedDate="{Binding ExamEnd}"/></StackPanel></WrapPanel>
+     <Button Content="Uložit semestr" Command="{Binding SaveSemesterCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,8"/>
+    </StackPanel></ScrollViewer>
+   </TabItem>
+   <TabItem Header="Průvodce novým rokem">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="16">
+     <TextBlock Text="1. Nový akademický rok" FontSize="18" FontWeight="SemiBold"/>
+     <TextBlock Text="Název" Margin="0,8,0,0"/><TextBox Text="{Binding NewYearName, UpdateSourceTrigger=PropertyChanged}"/>
+     <WrapPanel Margin="0,8"><StackPanel Margin="0,0,16,0"><TextBlock Text="Začátek"/><controls:FormattedDatePicker SelectedDate="{Binding NewYearStart}"/></StackPanel><StackPanel><TextBlock Text="Konec"/><controls:FormattedDatePicker SelectedDate="{Binding NewYearEnd}"/></StackPanel></WrapPanel>
+     <TextBlock Text="2. Předměty k převzetí (volitelné)" FontSize="18" FontWeight="SemiBold" Margin="0,16,0,8"/>
+     <TextBlock Text="Zdrojový rok"/><ComboBox ItemsSource="{Binding Years}" SelectedItem="{Binding SourceYear}" DisplayMemberPath="Name"/>
+     <Button Content="Bez zdrojového roku" Command="{Binding ClearSourceCommand}" HorizontalAlignment="Left" Margin="0,8"/>
+     <ItemsControl ItemsSource="{Binding SourceEditions}"><ItemsControl.ItemTemplate><DataTemplate><CheckBox Content="{Binding Label}" IsChecked="{Binding IsSelected}" Margin="0,4"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+     <TextBlock Text="3. Kontrola a vytvoření" FontSize="18" FontWeight="SemiBold" Margin="0,20,0,8"/>
+     <TextBlock Text="Před uložením zkontrolujete souhrn. Vzniknou nové verze a lekce s novými ID. Studenti, body a docházka zůstanou pouze ve zdrojovém roce. Termíny semestrů zadáte po vytvoření roku." TextWrapping="Wrap"/>
+     <Button Content="Zkontrolovat a vytvořit rok…" Command="{Binding FinishWizardCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,12"/>
+    </StackPanel></ScrollViewer>
+   </TabItem>
+  </TabControl>
+ </DockPanel>
+</UserControl>

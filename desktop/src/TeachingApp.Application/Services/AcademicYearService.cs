@@ -49,6 +49,9 @@ public sealed class AcademicYearService(IAcademicYearRepository repository)
         var academicYear = await repository.GetByIdAsync(id, cancellationToken)
             ?? throw new KeyNotFoundException($"Akademický rok {id} nebyl nalezen.");
 
+        if (academicYear.Archived)
+            throw new InvalidOperationException("Archivovaný rok nejprve obnovte.");
+
         if (await repository.ExistsWithNameAsync(normalizedName, id, cancellationToken))
         {
             throw new InvalidOperationException($"Akademický rok „{normalizedName}“ již existuje.");
@@ -59,11 +62,20 @@ public sealed class AcademicYearService(IAcademicYearRepository repository)
         return ToDto(academicYear);
     }
 
+    public async Task SetArchivedAsync(Guid id, bool archived, CancellationToken cancellationToken = default)
+    {
+        var year = await repository.GetByIdAsync(id, cancellationToken)
+            ?? throw new KeyNotFoundException("Akademický rok nebyl nalezen.");
+        year.SetArchived(archived);
+        await repository.UpdateAsync(year, cancellationToken);
+    }
+
+    // Keep history even when older callers request deletion.
     public Task DeleteAsync(Guid id, CancellationToken cancellationToken = default) =>
-        repository.DeleteAsync(id, cancellationToken);
+        SetArchivedAsync(id, true, cancellationToken);
 
     private static AcademicYearDto ToDto(AcademicYear academicYear) =>
-        new(academicYear.Id, academicYear.Name, academicYear.StartsOn, academicYear.EndsOn);
+        new(academicYear.Id, academicYear.Name, academicYear.StartsOn, academicYear.EndsOn, academicYear.Archived);
 
     private static void Validate(string name, DateOnly startsOn, DateOnly endsOn)
     {

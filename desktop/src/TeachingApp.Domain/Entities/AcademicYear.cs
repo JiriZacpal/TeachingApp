@@ -21,6 +21,10 @@ public sealed class AcademicYear
 
     public DateOnly EndsOn { get; private set; }
 
+    public bool Archived { get; private set; }
+
+    public void SetArchived(bool archived) => Archived = archived;
+
     public void Update(string name, DateOnly startsOn, DateOnly endsOn)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);

@@ -30,7 +30,7 @@ public sealed class AcademicYearRepository(IDbContextFactory<TeachingAppDbContex
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         return await context.AcademicYears.AnyAsync(
-            year => year.Name == name && (!exceptId.HasValue || year.Id != exceptId.Value),
+            year => year.Name.ToUpper() == name.ToUpper() && (!exceptId.HasValue || year.Id != exceptId.Value),
             cancellationToken);
     }
 
@@ -46,6 +46,9 @@ public sealed class AcademicYearRepository(IDbContextFactory<TeachingAppDbContex
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         var existing = await context.AcademicYears.FindAsync(new object[] { academicYear.Id }, cancellationToken)
             ?? throw new KeyNotFoundException($"Akademický rok {academicYear.Id} nebyl nalezen.");
+        if (await context.AcademicSemesters.AnyAsync(s => s.AcademicYearId == academicYear.Id &&
+            (s.TeachingStart < academicYear.StartsOn || s.ExamEnd > academicYear.EndsOn), cancellationToken))
+            throw new ArgumentException("Rozsah roku nesmí vyloučit uložené semestry. Nejprve upravte jejich termíny.");
         context.Entry(existing).CurrentValues.SetValues(academicYear);
         await context.SaveChangesAsync(cancellationToken);
     }
@@ -55,7 +58,7 @@ public sealed class AcademicYearRepository(IDbContextFactory<TeachingAppDbContex
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         var academicYear = await context.AcademicYears.FindAsync(new object[] { id }, cancellationToken)
             ?? throw new KeyNotFoundException($"Akademický rok {id} nebyl nalezen.");
-        context.AcademicYears.Remove(academicYear);
+        academicYear.SetArchived(true);
         await context.SaveChangesAsync(cancellationToken);
     }
 }

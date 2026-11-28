@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <EmbeddedResource Include="Persistence\Migrations\0003_academic_periods.sql" LogicalName="TeachingApp.Infrastructure.Migrations.0003_academic_periods.sql" />
     <ProjectReference Include="..\TeachingApp.Application\TeachingApp.Application.csproj" />
   </ItemGroup>
 

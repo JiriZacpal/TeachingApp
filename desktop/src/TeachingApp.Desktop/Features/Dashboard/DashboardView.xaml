@@ -1,0 +1,87 @@
+<UserControl x:Class="TeachingApp.Desktop.Features.Dashboard.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Loaded="OnLoaded">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="24,20,24,32">
+            <TextBlock Text="Přehled výuky"
+                       FontSize="21"
+                       FontWeight="SemiBold"
+                       Foreground="{StaticResource BrushText}"/>
+
+            <Grid Margin="0,16,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="14"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="78"/>
+                    <RowDefinition Height="14"/>
+                    <RowDefinition Height="78"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource DashboardCard}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding CourseCount}" Style="{StaticResource DashboardMetric}"/>
+                        <TextBlock Text="Předměty" Style="{StaticResource DashboardCaption}"/>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource DashboardCard}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding EditionCount}" Style="{StaticResource DashboardMetric}"/>
+                        <TextBlock Text="Verze předmětů" Style="{StaticResource DashboardCaption}"/>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource DashboardCard}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding LessonCount}" Style="{StaticResource DashboardMetric}"/>
+                        <TextBlock Text="Lekce" Style="{StaticResource DashboardCaption}"/>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource DashboardCard}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding TaskCountText}" Style="{StaticResource DashboardMetric}"/>
+                        <TextBlock Text="Úkoly k přípravě" Style="{StaticResource DashboardCaption}"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <TextBlock Text="Verze předmětů ve vybraném období" FontSize="17" Margin="0,24,0,8"/>
+            <DataGrid ItemsSource="{Binding Editions}" IsReadOnly="True" MaxHeight="200">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Předmět" Binding="{Binding Name}" Width="*"/>
+                    <DataGridCheckBoxColumn Header="Archiv" Binding="{Binding Archived}"/>
+                </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock Text="Dnešní výuka"
+                       Margin="0,24,0,10"
+                       Style="{StaticResource TextHeading}"
+                       FontSize="17"/>
+
+            <Border Style="{StaticResource DashboardCard}" Padding="18,14">
+                <StackPanel>
+                    <TextBlock Text="{Binding StatusDetail}"
+                               TextWrapping="Wrap"
+                               Style="{StaticResource TextBody}"/>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="Nejbližší úkoly"
+                       Margin="0,24,0,8"
+                       Style="{StaticResource TextHeading}"
+                       FontSize="17"/>
+
+            <Border Style="{StaticResource DashboardCard}" Padding="18,12">
+                <TextBlock Text="Modul úkolů bude dostupný po dokončení další etapy."
+                           Style="{StaticResource TextMuted}"/>
+            </Border>
+
+            <TextBlock Text="{Binding StatusText}"
+                       Margin="0,18,0,0"
+                       HorizontalAlignment="Left"
+                       Foreground="{StaticResource BrushSuccess}"
+                       FontSize="13"/>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

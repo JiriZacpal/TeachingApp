@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "dgSpecHash": "/zwjlKnc0fA=",
+  "dgSpecHash": "agSjsE5+lf4=",
   "success": true,
   "projectFilePath": "D:\\programy\\TeachingApp\\desktop\\src\\TeachingApp.Desktop\\TeachingApp.Desktop.csproj",
   "expectedPackageFiles": [
@@ -23,23 +23,13 @@
     "C:\\Users\\zacpalj\\.nuget\\packages\\microsoft.extensions.options\\10.0.0\\microsoft.extensions.options.10.0.0.nupkg.sha512",
     "C:\\Users\\zacpalj\\.nuget\\packages\\microsoft.extensions.primitives\\10.0.0\\microsoft.extensions.primitives.10.0.0.nupkg.sha512",
     "C:\\Users\\zacpalj\\.nuget\\packages\\microsoft.web.webview2\\1.0.4370.26\\microsoft.web.webview2.1.0.4370.26.nupkg.sha512",
-    "C:\\Users\\zacpalj\\.nuget\\packages\\sqlitepclraw.bundle_e_sqlite3\\2.1.11\\sqlitepclraw.bundle_e_sqlite3.2.1.11.nupkg.sha512",
-    "C:\\Users\\zacpalj\\.nuget\\packages\\sqlitepclraw.core\\2.1.11\\sqlitepclraw.core.2.1.11.nupkg.sha512",
-    "C:\\Users\\zacpalj\\.nuget\\packages\\sqlitepclraw.lib.e_sqlite3\\2.1.11\\sqlitepclraw.lib.e_sqlite3.2.1.11.nupkg.sha512",
-    "C:\\Users\\zacpalj\\.nuget\\packages\\sqlitepclraw.provider.e_sqlite3\\2.1.11\\sqlitepclraw.provider.e_sqlite3.2.1.11.nupkg.sha512"
+    "C:\\Users\\zacpalj\\.nuget\\packages\\serilog\\4.3.0\\serilog.4.3.0.nupkg.sha512",
+    "C:\\Users\\zacpalj\\.nuget\\packages\\serilog.sinks.file\\6.0.0\\serilog.sinks.file.6.0.0.nupkg.sha512",
+    "C:\\Users\\zacpalj\\.nuget\\packages\\sqlite\\3.53.4\\sqlite.3.53.4.nupkg.sha512",
+    "C:\\Users\\zacpalj\\.nuget\\packages\\sqlitepclraw.bundle_e_sqlite3\\3.0.5\\sqlitepclraw.bundle_e_sqlite3.3.0.5.nupkg.sha512",
+    "C:\\Users\\zacpalj\\.nuget\\packages\\sqlitepclraw.config.e_sqlite3\\3.0.5\\sqlitepclraw.config.e_sqlite3.3.0.5.nupkg.sha512",
+    "C:\\Users\\zacpalj\\.nuget\\packages\\sqlitepclraw.core\\3.0.5\\sqlitepclraw.core.3.0.5.nupkg.sha512",
+    "C:\\Users\\zacpalj\\.nuget\\packages\\sqlitepclraw.provider.e_sqlite3\\3.0.5\\sqlitepclraw.provider.e_sqlite3.3.0.5.nupkg.sha512"
   ],
-  "logs": [
-    {
-      "code": "NU1903",
-      "level": "Warning",
-      "message": "Balíček „SQLitePCLRaw.lib.e_sqlite3“ 2.1.11 má známé vysoké ohrožení zabezpečení závažnosti, https://github.com/advisories/GHSA-2m69-gcr7-jv3q",
-      "projectPath": "D:\\programy\\TeachingApp\\desktop\\src\\TeachingApp.Desktop\\TeachingApp.Desktop.csproj",
-      "warningLevel": 1,
-      "filePath": "D:\\programy\\TeachingApp\\desktop\\src\\TeachingApp.Desktop\\TeachingApp.Desktop.csproj",
-      "libraryId": "SQLitePCLRaw.lib.e_sqlite3",
-      "targetGraphs": [
-        "net10.0-windows"
-      ]
-    }
-  ]
+  "logs": []
 }

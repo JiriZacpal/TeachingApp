@@ -2,6 +2,7 @@ using System.Reflection;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using System.IO;
 using TeachingApp.Application.Services;
 using TeachingApp.Domain.Entities;
 using TeachingApp.Domain.Enums;

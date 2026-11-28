@@ -20,6 +20,7 @@ public sealed class AcademicYearConfiguration : IEntityTypeConfiguration<Academi
             .HasConversion<GuidToStringConverter>()
             .ValueGeneratedNever();
         builder.Property(year => year.Name).HasColumnName("name").IsRequired();
+        builder.Property(year => year.Archived).HasColumnName("archived").HasDefaultValue(false);
         builder.Property(year => year.StartsOn)
             .HasColumnName("starts_on")
             .HasColumnType("TEXT")

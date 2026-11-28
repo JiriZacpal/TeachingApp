@@ -16,6 +16,7 @@ public sealed class DatabaseInitializer(IDbContextFactory<TeachingAppDbContext> 
         new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
         {
             ["academic_years"] = ["id", "name", "starts_on", "ends_on"],
+            ["academic_semesters"] = ["academic_year_id", "semester_type", "teaching_start", "teaching_end", "exam_start", "exam_end"],
             ["courses"] = ["id", "department", "code", "name", "stag_id"],
             ["course_editions"] = ["id", "course_id", "academic_year_id", "semester", "name", "archived"],
             ["lessons"] = ["id", "edition_id", "position", "title", "outline"],
@@ -32,7 +33,8 @@ public sealed class DatabaseInitializer(IDbContextFactory<TeachingAppDbContext> 
     private static readonly Migration[] Migrations =
     [
         new("0001_shared_initial", "TeachingApp.Infrastructure.Migrations.0001_initial.sql"),
-        new("0002_local_sqlite", "TeachingApp.Infrastructure.Migrations.0002_local.sql")
+        new("0002_local_sqlite", "TeachingApp.Infrastructure.Migrations.0002_local.sql"),
+        new("0003_academic_periods", "TeachingApp.Infrastructure.Migrations.0003_academic_periods.sql")
     ];
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
@@ -80,6 +82,8 @@ public sealed class DatabaseInitializer(IDbContextFactory<TeachingAppDbContext> 
             if (presentObjects.Length == expectedObjects.Count)
             {
                 await ValidateRequiredColumnsAsync(connection, expectedObjects, cancellationToken);
+                if (migration.Id == "0003_academic_periods")
+                    await ValidatePeriodsSchemaAsync(connection, cancellationToken);
                 await RecordBaselineAsync(connection, migration.Id, cancellationToken);
             }
             else if (presentObjects.Length != 0 ||
@@ -97,7 +101,16 @@ public sealed class DatabaseInitializer(IDbContextFactory<TeachingAppDbContext> 
             appliedMigrations.Add(migration.Id);
         }
 
+        await ValidatePeriodsSchemaAsync(connection, cancellationToken);
         await EnsureForeignKeyIntegrityAsync(connection, cancellationToken);
+    }
+
+    private static async Task ValidatePeriodsSchemaAsync(DbConnection connection, CancellationToken cancellationToken)
+    {
+        await ValidateRequiredColumnsAsync(connection, new HashSet<string> { "academic_semesters" }, cancellationToken);
+        if (await ReadIntAsync(connection,
+            "SELECT COUNT(*) FROM pragma_table_info('academic_years') WHERE name='archived';", cancellationToken) != 1)
+            throw new InvalidOperationException("Schéma akademických období není úplné: chybí příznak archivace roku.");
     }
 
     private static async Task<HashSet<string>> ReadAppliedMigrationsAsync(

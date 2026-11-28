@@ -22,6 +22,8 @@ public static class DependencyInjection
         services.AddDbContextFactory<TeachingAppDbContext>(options => options.UseSqlite(sqliteConnectionString));
         services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
         services.AddTransient<IAcademicYearRepository, AcademicYearRepository>();
+        services.AddTransient<IAcademicSemesterRepository, AcademicSemesterRepository>();
+        services.AddTransient<ICourseEditionCopyService, CourseEditionCopyService>();
         services.AddTransient<ICourseRepository, CourseRepository>();
         services.AddTransient<ICourseEditionRepository, CourseEditionRepository>();
         services.AddTransient<ILessonRepository, LessonRepository>();
