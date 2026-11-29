@@ -1,0 +1,42 @@
+﻿<UserControl x:Class="TeachingApp.Desktop.Features.Lessons.LessonsView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:controls="clr-namespace:TeachingApp.Desktop.Controls">
+ <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <Border Background="#F4F5F6" BorderBrush="#D9DEE3" BorderThickness="1" CornerRadius="5" Padding="10" Margin="0,0,0,12">
+   <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"><StackPanel Orientation="Horizontal">
+    <Button Style="{StaticResource ActionBarButton}" Background="#0878C9" ToolTip="Přidat novou lekci" AutomationProperties.Name="Přidat novou lekci" Click="AddLesson"><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="19" Text="&#xE710;"/></Button>
+    <Button Style="{StaticResource ActionBarButton}" Background="#19863A" ToolTip="Upravit detail lekce" AutomationProperties.Name="Upravit detail lekce" Click="EditLesson"><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="19" Text="&#xE70F;"/></Button>
+    <Button Style="{StaticResource ActionBarButton}" Background="#D92E43" ToolTip="Odstranit evidenci lekce" AutomationProperties.Name="Odstranit evidenci lekce" Click="DeleteLesson"><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="19" Text="&#xE74D;"/></Button>
+    <Button Style="{StaticResource ActionBarButton}" Background="#126E7C" ToolTip="Přesunout lekci nahoru" AutomationProperties.Name="Přesunout lekci nahoru" Click="MoveUp"><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="19" Text="&#xE74A;"/></Button>
+    <Button Style="{StaticResource ActionBarButton}" Background="#126E7C" ToolTip="Přesunout lekci dolů" AutomationProperties.Name="Přesunout lekci dolů" Click="MoveDown"><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="19" Text="&#xE74B;"/></Button>
+    <Button Style="{StaticResource ActionBarButton}" Background="#126E7C" ToolTip="Prohledat složku kurzu" AutomationProperties.Name="Prohledat složku kurzu" Click="ScanCourse"><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="19" Text="&#xE721;"/></Button>
+   </StackPanel></ScrollViewer>
+  </Border>
+  <Grid Grid.Row="1"><Grid.ColumnDefinitions><ColumnDefinition Width="260" MinWidth="160"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*" MinWidth="220"/></Grid.ColumnDefinitions>
+   <DockPanel Grid.Column="0"><TextBlock DockPanel.Dock="Top" Text="Lekce kurzu" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8"/>
+    <DataGrid x:Name="GridLessons" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" MouseDoubleClick="EditLesson" SelectionChanged="LessonSelected">
+     <DataGrid.Columns><DataGridTextColumn Header="Lekce" Binding="{Binding DisplayName}" Width="*" SortMemberPath="Lesson.Position"/></DataGrid.Columns>
+    </DataGrid>
+   </DockPanel>
+   <Border Grid.Column="2" Background="White" BorderBrush="#D9DEE3" BorderThickness="1" CornerRadius="5" Padding="14">
+    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+     <TextBlock Text="Detail lekce" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8"/>
+     <TextBlock x:Name="DetailEmpty" Text="Vyberte lekci." TextWrapping="Wrap"/>
+     <StackPanel x:Name="DetailPanel" Visibility="Collapsed">
+      <TextBlock Text="Název" FontWeight="SemiBold"/><TextBlock x:Name="DetailTitle" TextWrapping="Wrap" Margin="0,2,0,8"/>
+      <TextBlock Text="Stručný obsah" FontWeight="SemiBold"/><controls:MarkdownText x:Name="DetailSummary" Margin="0,2,0,8"/>
+      <TextBlock Text="Osnova" FontWeight="SemiBold"/><controls:MarkdownText x:Name="DetailOutline" Margin="0,2,0,8"/>
+      <TextBlock Text="Složka lekce" FontWeight="SemiBold"/><TextBlock x:Name="DetailDirectory" TextWrapping="Wrap" Margin="0,2,0,8"/>
+      <TextBlock Text="Materiály" FontWeight="SemiBold" Margin="0,0,0,4"/><Button Content="Správa materiálů…" HorizontalAlignment="Left" Padding="10,5" Margin="0,0,0,6" Click="ManageMaterials"/>
+      <ItemsControl x:Name="DetailMaterials"><ItemsControl.ItemTemplate><DataTemplate><StackPanel Margin="0,2,0,6"><TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/><TextBlock Text="{Binding Kind}"/><TextBlock Text="{Binding RelativePath}" TextWrapping="Wrap"/></StackPanel></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+      <TextBlock x:Name="NoMaterials" Text="Žádné evidované materiály."/>
+     </StackPanel>
+     <Button Style="{StaticResource ActionBarButton}" Background="#126E7C" ToolTip="Prohledat složku kurzu" AutomationProperties.Name="Prohledat složku kurzu" Click="ScanCourse"><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="19" Text="&#xE721;"/></Button>
+   </StackPanel></ScrollViewer>
+   </Border>
+  </Grid>
+  <TextBlock x:Name="Message" Grid.Row="2" TextWrapping="Wrap" Foreground="Firebrick" Margin="0,8,0,0"/>
+ </Grid>
+</UserControl>
+
+
+
+

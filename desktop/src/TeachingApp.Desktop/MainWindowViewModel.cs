@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
@@ -6,6 +6,8 @@ using TeachingApp.Desktop.Features;
 using TeachingApp.Desktop.Features.Settings;
 using TeachingApp.Desktop.Features.Periods;
 using TeachingApp.Desktop.Features.Dashboard;
+using TeachingApp.Desktop.Features.Courses;
+using TeachingApp.Desktop.Features.Lessons;
 using TeachingApp.Desktop.Services;
 using TeachingApp.Application.Services;
 
@@ -37,7 +39,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         NavigationItems =
         [
             new NavigationItem("Přehled", "▦", NavigationDestination.Dashboard, true),
-            new NavigationItem("Předměty", "▯", NavigationDestination.Courses, false),
+            new NavigationItem("Předměty", "▯", NavigationDestination.Courses, true),
+            new NavigationItem("Kurzy", "▤", NavigationDestination.CourseWorkspace, true),
             new NavigationItem("Rozvrh", "▦", NavigationDestination.Schedule, false),
             new NavigationItem("Materiály", "▱", NavigationDestination.Materials, false),
             new NavigationItem("Studenti", "♙", NavigationDestination.Students, false),
@@ -75,6 +78,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             NavigationDestination.Dashboard => "Přehled",
             NavigationDestination.Courses => "Předměty",
+            NavigationDestination.CourseWorkspace => "Kurzy",
             NavigationDestination.Schedule => "Rozvrh",
             NavigationDestination.Materials => "Materiály",
             NavigationDestination.Students => "Studující",
@@ -91,7 +95,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         {
             NavigationDestination.Dashboard =>
                 _serviceProvider.GetRequiredService<DashboardView>(),
-            NavigationDestination.Courses => new PlaceholderView("Předměty"),
+            NavigationDestination.Courses => _serviceProvider.GetRequiredService<CoursesView>(),
+            NavigationDestination.CourseWorkspace => _serviceProvider.GetRequiredService<CourseWorkspaceView>(),
             NavigationDestination.Schedule => new PlaceholderView("Rozvrh"),
             NavigationDestination.Materials => new PlaceholderView("Materiály"),
             NavigationDestination.Students => new PlaceholderView("Studující"),
@@ -103,7 +108,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             NavigationDestination.Periods => _serviceProvider.GetRequiredService<AcademicPeriodsView>(),
             _ => _serviceProvider.GetRequiredService<DashboardView>()
         };
-        StatusText = destination is NavigationDestination.Dashboard or NavigationDestination.Settings or NavigationDestination.Periods
+        StatusText = destination is NavigationDestination.Dashboard or NavigationDestination.Settings or NavigationDestination.Periods or NavigationDestination.Courses or NavigationDestination.CourseWorkspace
             ? "Připraveno"
             : "Modul zatím není dostupný";
     }

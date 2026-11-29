@@ -1,4 +1,4 @@
-﻿<Window x:Class="TeachingApp.Desktop.MainWindow"
+<Window x:Class="TeachingApp.Desktop.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -27,6 +27,7 @@
                 Grid.ColumnSpan="2"
                 Background="#243249">
             <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal"
                             Margin="16,0"
                             VerticalAlignment="Center">
@@ -39,7 +40,8 @@
                                FontSize="17"
                                FontWeight="SemiBold"/>
                 </StackPanel>
-                <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,24,0" Orientation="Horizontal">
+                <TextBlock Grid.Column="1" Text="{Binding CurrentPageTitle}" Foreground="White" FontSize="17" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="12,0"/>
+                <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,24,0" Orientation="Horizontal">
                     <ComboBox ItemsSource="{Binding Period.Years}" SelectedItem="{Binding Period.SelectedYear}" DisplayMemberPath="Name" Style="{StaticResource HeaderPeriodPicker}" ToolTip="Změnit akademický rok" AutomationProperties.Name="Akademický rok"/>
                     <TextBlock Text="·" Foreground="White" VerticalAlignment="Center" Margin="2,0" FontSize="12"/>
                     <ComboBox ItemsSource="{Binding Period.SemesterOptions}" SelectedItem="{Binding Period.SelectedSemester}" DisplayMemberPath="Label" Style="{StaticResource HeaderPeriodPicker}" ToolTip="Změnit semestr" AutomationProperties.Name="Semestr"/>

@@ -12,6 +12,8 @@ using TeachingApp.Infrastructure.Persistence;
 using TeachingApp.Desktop.Features.Dashboard;
 using TeachingApp.Desktop.Services;
 using TeachingApp.Desktop.Features.Periods;
+using TeachingApp.Desktop.Features.Courses;
+using TeachingApp.Desktop.Features.Lessons;
 
 namespace TeachingApp.Desktop;
 
@@ -64,6 +66,13 @@ public partial class App : System.Windows.Application
             services.AddSingleton<PeriodSelectionService>();
             services.AddTransient<AcademicPeriodsViewModel>();
             services.AddTransient<AcademicPeriodsView>();
+            services.AddTransient<CoursesView>();
+            services.AddTransient<LessonsView>();
+            services.AddTransient<CourseWorkspaceView>();
+            services.AddTransient<CourseDirectoryService>();
+            services.AddTransient<MaterialOverviewService>();
+            services.AddTransient<MaterialManagementService>();
+            services.AddTransient<StagCourseImportService>();
             services.AddSingleton<INavigationService, NavigationService>();
             services.AddSingleton<IDialogService, DialogService>();
             services.AddSingleton<DashboardViewModel>();
@@ -154,4 +163,6 @@ public partial class App : System.Windows.Application
         LogException(e.Exception, "unobserved task");
     }
 }
+
+
 

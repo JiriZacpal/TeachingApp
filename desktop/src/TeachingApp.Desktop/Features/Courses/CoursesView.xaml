@@ -1,0 +1,48 @@
+<UserControl x:Class="TeachingApp.Desktop.Features.Courses.CoursesView"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Loaded="OnLoaded">
+ <Grid Margin="24,0,24,24">
+  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <StackPanel Margin="0,0,0,14">
+   <Border Background="#F4F5F6" BorderBrush="#D9DEE3" BorderThickness="1" CornerRadius="5" Padding="10">
+    <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"><StackPanel Orientation="Horizontal">
+     <Button Style="{StaticResource ActionBarButton}" Background="#0878C9" ToolTip="Nový předmět" AutomationProperties.Name="Nový předmět" Click="NewCourse"><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="19" Text="&#xE710;"/></Button>
+     <Button Style="{StaticResource ActionBarButton}" Background="#19863A" ToolTip="Upravit vybraný předmět" AutomationProperties.Name="Upravit vybraný předmět" Click="EditCourse"><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="19" Text="&#xE70F;"/></Button>
+     <Button Style="{StaticResource ActionBarButton}" Background="#D92E43" ToolTip="Odstranit předmět" AutomationProperties.Name="Odstranit předmět" Click="DeleteCourse"><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="19" Text="&#xE74D;"/></Button>
+     <Button Style="{StaticResource ActionBarButton}" Background="#126E7C" ToolTip="Testovací import předmětů ze souboru JSON" AutomationProperties.Name="Testovací import předmětů ze souboru JSON" Click="ImportTestCourses"><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="19" Text="&#xE896;"/></Button>
+     <Border Width="1" Height="28" Background="#D5DADE" Margin="4,0,12,0"/>
+     <TextBlock Text="Hledat:" VerticalAlignment="Center"/>
+     <TextBox x:Name="Search" Width="180" Margin="8,0,12,0" TextChanged="FilterChanged"/>
+     <CheckBox x:Name="PeriodOnly" Content="Pouze vybrané období" VerticalAlignment="Center" Checked="FilterChanged" Unchecked="FilterChanged"/>
+    </StackPanel></ScrollViewer>
+   </Border>
+  </StackPanel>
+  <Grid Grid.Row="2"><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
+   <DataGrid x:Name="CourseGrid" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" SelectionChanged="CourseSelected" Margin="0,0,12,0">
+    <DataGrid.Columns><DataGridTextColumn Header="Katedra" Binding="{Binding Department}"/><DataGridTextColumn Header="Zkratka" Binding="{Binding Code}"/><DataGridTextColumn Header="Název" Binding="{Binding Name}" Width="*"/><DataGridTemplateColumn Header="Stav" SortMemberPath="Archived"><DataGridTemplateColumn.CellTemplate><DataTemplate><Ellipse Width="12" Height="12" HorizontalAlignment="Center" VerticalAlignment="Center"><Ellipse.Style><Style TargetType="Ellipse"><Setter Property="Fill" Value="#19863A"/><Setter Property="ToolTip" Value="Platné"/><Setter Property="AutomationProperties.Name" Value="Platné"/><Style.Triggers><DataTrigger Binding="{Binding Archived}" Value="True"><Setter Property="Fill" Value="#D92E43"/><Setter Property="ToolTip" Value="Archivováno"/><Setter Property="AutomationProperties.Name" Value="Archivováno"/></DataTrigger></Style.Triggers></Style></Ellipse.Style></Ellipse></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn></DataGrid.Columns>
+   </DataGrid>
+   <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto"><StackPanel>
+    <TextBlock Text="Verze" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8"/>
+    <Border Background="#F4F5F6" BorderBrush="#D9DEE3" BorderThickness="1" CornerRadius="5" Padding="10" Margin="0,0,0,8">
+     <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"><StackPanel Orientation="Horizontal">
+     <Button Style="{StaticResource ActionBarButton}" Background="#0878C9" ToolTip="Nová verze ve vybraném období" AutomationProperties.Name="Nová verze ve vybraném období" Click="NewEdition"><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="19" Text="&#xE8A5;"/></Button>
+     <Button Style="{StaticResource ActionBarButton}" Background="#126E7C" ToolTip="Zkopírovat vybranou verzi do vybraného období" AutomationProperties.Name="Zkopírovat vybranou verzi do vybraného období" Click="CopyEdition"><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="19" Text="&#xE8C8;"/></Button>
+     <Button Style="{StaticResource ActionBarButton}" Background="#19863A" ToolTip="Upravit vybranou verzi" AutomationProperties.Name="Upravit vybranou verzi" Click="EditEdition"><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="19" Text="&#xE70F;"/></Button>
+     <Button Style="{StaticResource ActionBarButton}" Background="#D92E43" ToolTip="Odstranit vybranou verzi" AutomationProperties.Name="Odstranit vybranou verzi" Click="DeleteEdition"><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="19" Text="&#xE74D;"/></Button>
+     <Button Style="{StaticResource ActionBarButton}" Background="#126E7C" ToolTip="Najít adresář podle semestru a zkratky" AutomationProperties.Name="Najít adresář podle semestru a zkratky" Click="FindDirectory"><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="19" Text="&#xE721;"/></Button>
+     <Button Style="{StaticResource ActionBarButton}" Background="#126E7C" ToolTip="Vybrat adresář verze" AutomationProperties.Name="Vybrat adresář verze" Click="ChooseDirectory"><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="19" Text="&#xE8B7;"/></Button>
+     <Button Style="{StaticResource ActionBarButton}" Background="#126E7C" ToolTip="Otevřít adresář verze" AutomationProperties.Name="Otevřít adresář verze" Click="OpenDirectory"><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="19" Text="&#xE8E5;"/></Button>
+     <Button Style="{StaticResource ActionBarButton}" Background="#D92E43" ToolTip="Zrušit přiřazení adresáře" AutomationProperties.Name="Zrušit přiřazení adresáře" Click="ClearDirectory"><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="19" Text="&#xE711;"/></Button>
+     <Button Style="{StaticResource ActionBarButton}" Background="#126E7C" ToolTip="Otevřít adresář ve VS Code" AutomationProperties.Name="Otevřít adresář ve VS Code" Click="OpenVsCode"><TextBlock FontFamily="Segoe MDL2 Assets" FontSize="19" Text="&#xE943;"/></Button>
+     </StackPanel></ScrollViewer>
+    </Border>
+    <TextBlock x:Name="Details" TextWrapping="Wrap" Margin="0,0,0,8"/>
+    <DataGrid x:Name="EditionGrid" Height="200" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" SelectionChanged="EditionSelected">
+     <DataGrid.Columns><DataGridTextColumn Header="Akademický rok" Binding="{Binding Year}" Width="*"/><DataGridTextColumn Header="Semestr" Binding="{Binding Semester}"/><DataGridTextColumn Header="Název" Binding="{Binding Edition.Name}" Width="*"/><DataGridTextColumn Header="Zakončení" Binding="{Binding Completion}"/><DataGridTemplateColumn Header="Stav" SortMemberPath="Edition.Archived"><DataGridTemplateColumn.CellTemplate><DataTemplate><Ellipse Width="12" Height="12" HorizontalAlignment="Center" VerticalAlignment="Center"><Ellipse.Style><Style TargetType="Ellipse"><Setter Property="Fill" Value="#19863A"/><Setter Property="ToolTip" Value="Platné"/><Setter Property="AutomationProperties.Name" Value="Platné"/><Style.Triggers><DataTrigger Binding="{Binding Edition.Archived}" Value="True"><Setter Property="Fill" Value="#D92E43"/><Setter Property="ToolTip" Value="Archivováno"/><Setter Property="AutomationProperties.Name" Value="Archivováno"/></DataTrigger></Style.Triggers></Style></Ellipse.Style></Ellipse></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn></DataGrid.Columns>
+    </DataGrid>
+
+    <TabControl Margin="0,10,0,0"><TabItem Header="Adresář"><TextBlock x:Name="DirectoryText" Text="Vyberte verzi předmětu." TextWrapping="Wrap" Margin="8"/></TabItem><TabItem Header="Rozvrh"/><TabItem Header="Studenti"/><TabItem Header="Hodnocení"/><TabItem Header="Zkoušky"/><TabItem Header="Úkoly"/></TabControl>
+   </StackPanel></ScrollViewer>
+  </Grid>
+  <TextBlock x:Name="Status" Grid.Row="3" Foreground="Firebrick" TextWrapping="Wrap" Margin="0,8,0,0"/>
+ </Grid>
+</UserControl>

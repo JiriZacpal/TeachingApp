@@ -4,6 +4,7 @@ public enum NavigationDestination
 {
     Dashboard,
     Courses,
+    CourseWorkspace,
     Schedule,
     Materials,
     Students,

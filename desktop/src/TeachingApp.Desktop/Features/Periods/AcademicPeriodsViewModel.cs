@@ -146,7 +146,7 @@ public sealed partial class AcademicPeriodsViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(NewYearName) || start > end) throw new ArgumentException("Vyplňte název roku a platný rozsah dat.");
         var selected = SourceEditions.Where(e => e.IsSelected).ToArray();
         var summary = selected.Length == 0 ? "Bez převzetí předmětů." : string.Join("\n", selected.Select(e => e.Label));
-        if (!_dialogs.Confirm("Založit nový akademický rok", $"{NewYearName.Trim()} ({start:dd.MM.yyyy}–{end:dd.MM.yyyy})\n{summary}\nPřevezmou se verze a lekce. Studenti, body ani docházka se nepřenesou. Semestrální termíny zadáte samostatně. Pokračovat?")) return;
+        if (!_dialogs.Confirm("Založit nový akademický rok", $"{NewYearName.Trim()} ({start:dd.MM.yyyy}–{end:dd.MM.yyyy})\n{summary}\nPřevezmou se verze, lekce a vazby materiálů. Soubory zůstanou sdílené se zdrojem; kopie souborů se nevytváří. Studenti, body ani docházka se nepřenesou. Semestrální termíny zadáte samostatně. Pokračovat?")) return;
         var year = await _copy.CreateYearAsync(NewYearName, start, end, selected.Select(e => e.Edition.Id).ToArray());
         NewYearName = ""; NewYearStart = NewYearEnd = null; SourceYear = null;
         await LoadAsync(); await _period.ReloadAsync();
