@@ -82,37 +82,37 @@ Závislosti: 1.2–1.4. Výstup: správa historických a aktuálních období.
 - [x] **TA-22 – Vytvořit správu akademických roků.** Založení, editace, archivace. Hotovo: nelze vytvořit duplicitu; historie zůstává zachována.
 - [x] **TA-23 – Implementovat nastavení semestrů.** ZS/LS, začátek a konec výuky, zkouškové období. Hotovo: validace dat a uložení fungují; tabulka `academic_semesters` a archivace mají migraci `0003_academic_periods`.
 - [x] **TA-24 – Implementovat globální výběr období.** Akademický rok a semestr v hlavním okně. Hotovo: výběr filtruje seznam verzí a počty na přehledu a zůstane po restartu. Další moduly použijí stejný `PeriodSelectionService`.
-- [x] **TA-25 – Vytvořit průvodce novým akademickým rokem.** Výběr předmětů k převzetí; sdílená služba `ICourseEditionCopyService` transakčně založí rok, vybrané verze a jejich lekce s novými UUID. Studenti, body, docházka a výsledky se nepřenášejí. TA-31 rozšíří stejnou službu pro samostatné kopírování verzí v modulu Předměty.
+- [x] **TA-25 – Vytvořit průvodce novým akademickým rokem.** Výběr předmětů k převzetí; sdílená služba `ICourseEditionCopyService` transakčně založí rok, vybrané verze a jejich lekce s novými UUID. Studenti, body, docházka a výsledky se nepřenášejí. TA-31 využívá stejnou službu také pro samostatné kopírování verzí v modulu Předměty.
 
 ## 1.6 Evidence předmětů
 
 Závislosti: 1.5 (TA-25 lze dokončit po TA-31). Výstup: funkční modul Předměty.
 
-- [ ] **TA-26 – Vytvořit seznam předmětů.** DataGrid, vyhledávání, filtry podle období a řazení. Hotovo: seznam zobrazuje skutečná data a reaguje na filtry.
-- [ ] **TA-27 – Vytvořit formulář předmětu.** Katedra, zkratka, název, externí ID STAG. Hotovo: povinná pole mají validaci a zrušení formuláře neukládá změny.
-- [ ] **TA-28 – Implementovat CRUD operace.** Založení, editace, archivace. Hotovo: změny přetrvají restart a archivace nezničí historii.
-- [ ] **TA-29 – Vytvořit správu verzí předmětu.** Akademický rok, semestr a zakončení (zápočet, zkouška, obojí). Hotovo: databáze zabrání duplicitní verzi téhož předmětu v období.
-- [ ] **TA-30 – Vytvořit detail předmětu.** Základní údaje, historie, adresář, budoucí záložky Lekce, Rozvrh, Studenti, Hodnocení, Zkoušky, Úkoly. Hotovo: funkční části zobrazují vybraný předmět a jeho verzi.
-- [ ] **TA-31 – Implementovat kopírování verze předmětu.** Převzetí nastavení do dalšího období; zachování zdrojové verze. Hotovo: nové UUID, žádné duplicity, žádný přenos provozních výsledků; operace je transakční.
-- [ ] **TA-32 – Implementovat validaci.** Povinná pole, normalizace zkratek, duplicity, referenční vazby. Hotovo: neplatné údaje odmítá služba i odpovídající databázová omezení.
+- [x] **TA-26 – Vytvořit seznam předmětů.** DataGrid, vyhledávání, filtry podle období a řazení. Hotovo: seznam zobrazuje skutečná data a reaguje na filtry.
+- [x] **TA-27 – Vytvořit formulář předmětu.** Katedra, zkratka, název, externí ID STAG. Hotovo: povinná pole mají validaci a zrušení formuláře neukládá změny.
+- [x] **TA-28 – Implementovat CRUD operace.** Založení, editace, archivace. Hotovo: změny přetrvají restart a archivace nezničí historii.
+- [x] **TA-29 – Vytvořit správu verzí předmětu.** Akademický rok, semestr a zakončení (zápočet, zkouška, obojí). Hotovo: databáze zabrání duplicitní verzi téhož předmětu v období.
+- [x] **TA-30 – Vytvořit detail předmětu.** Základní údaje, historie, adresář, budoucí záložky Lekce, Rozvrh, Studenti, Hodnocení, Zkoušky, Úkoly. Hotovo: funkční části zobrazují vybraný předmět a jeho verzi.
+- [x] **TA-31 – Implementovat kopírování verze předmětu.** Převzetí nastavení do dalšího období; zachování zdrojové verze. Hotovo: nové UUID, žádné duplicity, žádný přenos provozních výsledků; operace je transakční.
+- [x] **TA-32 – Implementovat validaci.** Povinná pole, normalizace zkratek, duplicity, referenční vazby. Hotovo: neplatné údaje odmítá služba i odpovídající databázová omezení.
 
 ## 1.7 Mapování adresářů
 
 Závislosti: 1.4 a 1.6. Výstup: vazba předmětů na skutečné studijní soubory.
 
-- [ ] **TA-33 – Implementovat CourseDirectoryService.** Kořen `vyuka`, relativní cesty v lokální DB, bezpečné sestavení absolutních cest. Hotovo: změna kořene nevyžaduje přepis všech vazeb.
-- [ ] **TA-34 – Implementovat automatické mapování.** Hledání `vyuka/LS/zkratka` či `vyuka/ZS/zkratka`. Hotovo: jednoznačný výsledek se nabídne, více kandidátů vyžaduje výběr, chybějící složka se označí.
-- [ ] **TA-35 – Implementovat ruční mapování.** Výběr složky, změna či zrušení vazby a kontrola dostupnosti. Hotovo: vazba se uloží k verzi předmětu a nemění fyzické soubory.
-- [ ] **TA-36 – Implementovat otevření složky a VS Code.** Spuštění Průzkumníka a editoru s argumenty bez nebezpečného skládání shellových příkazů. Hotovo: fungují i cesty s mezerami a chybějící nástroj je ošetřen.
+- [x] **TA-33 – Implementovat CourseDirectoryService.** Kořen `vyuka`, relativní cesty v lokální DB, bezpečné sestavení absolutních cest. Hotovo: změna kořene nevyžaduje přepis všech vazeb.
+- [x] **TA-34 – Implementovat automatické mapování.** Hledání `vyuka/LS/zkratka` či `vyuka/ZS/zkratka`. Hotovo: jednoznačný výsledek se nabídne, více kandidátů vyžaduje výběr, chybějící složka se označí.
+- [x] **TA-35 – Implementovat ruční mapování.** Výběr složky, změna či zrušení vazby a kontrola dostupnosti. Hotovo: vazba se uloží k verzi předmětu a nemění fyzické soubory.
+- [x] **TA-36 – Implementovat otevření složky a VS Code.** Spuštění Průzkumníka a editoru s argumenty bez nebezpečného skládání shellových příkazů. Hotovo: fungují i cesty s mezerami a chybějící nástroj je ošetřen.
 
 ## 1.8 STAG, testování a dokončení
 
 Závislosti: 1.6–1.7; průzkum API začít již v 1.1. Výstup: verze 0.1.0.
 
-- [ ] **TA-37 – Ověřit dostupnost STAG API.** Prověř skutečné služby UPOL, autentizaci, identifikátory, oprávnění a podmínky práce s daty. Hotovo: zdokumentované ověřené endpointy nebo konkrétní blokátor. Nevymýšlej odpovědi API.
-- [ ] **TA-38 – Implementovat základní import předmětů.** IStagService, DTO, klient, náhled změn, potvrzení, idempotentní import podle ověřených identifikátorů. Hotovo: opakovaný import nevytváří duplicity ani nepřepisuje lokální cesty. Při nedostupnosti služby připrav testovací adaptér a označ živou integraci jako blokovanou.
-- [ ] **TA-39 – Vytvořit automatizované a integrační testy.** Databázové vazby, CRUD, migrace, kopírování, mapování, import, záloha. Hotovo: testy s izolovanou SQLite DB procházejí; manuální WPF scénáře jsou ověřeny nebo označeny jako neověřené.
-- [ ] **TA-40 – Dokončit dokumentaci a vydat verzi 0.1.0.** Aktualizuj README, návod ke spuštění, známé problémy, migrace a changelog. Hotovo: všechny povinné akceptační scénáře splněny; Git tag vytvořit po schválení uživatelem.
+- [x] **TA-37 – Ověřit dostupnost STAG API.** Prověř skutečné služby UPOL, autentizaci, identifikátory, oprávnění a podmínky práce s daty. Hotovo: konkrétní blokátor a veřejné podklady jsou v `docs/STAG_UPOL.md`; endpointy a identifikátory UPOL zatím nejsou ověřeny.
+- [ ] **TA-38 – Implementovat základní import předmětů.** IStagService, DTO, klient, náhled změn, potvrzení, idempotentní import podle ověřených identifikátorů. Stav: testovací adaptér, náhled, potvrzení a idempotentní import jsou připraveny; ostrý klient a stabilní identifikátory UPOL jsou blokovány ověřením dle `docs/STAG_UPOL.md`.
+- [x] **TA-39 – Vytvořit automatizované a integrační testy.** Databázové vazby, CRUD, migrace, kopírování, mapování, import, záloha. Hotovo: izolované SQLite testy procházejí; manuální WPF a spuštění externích programů jsou v `docs/README.md` označeny jako neověřené.
+- [ ] **TA-40 – Dokončit dokumentaci a vydat verzi 0.1.0.** Aktualizuj README, návod ke spuštění, známé problémy, migrace a changelog. Stav: dokumentace a changelog připraveny; živý STAG a manuální akceptační scénáře nejsou ověřené. Git tag až po splnění kritérií a schválení uživatelem.
 
 ## Datový model a rozhodnutí k ověření
 

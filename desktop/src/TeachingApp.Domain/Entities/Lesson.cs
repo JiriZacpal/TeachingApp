@@ -1,4 +1,4 @@
-namespace TeachingApp.Domain.Entities;
+﻿namespace TeachingApp.Domain.Entities;
 
 public sealed class Lesson
 {
@@ -8,11 +8,11 @@ public sealed class Lesson
         Outline = string.Empty;
     }
 
-    public Lesson(Guid id, Guid editionId, int position, string title, string outline = "")
+    public Lesson(Guid id, Guid editionId, int position, string title, string outline = "", string summary = "")
     {
         Id = id;
         EditionId = editionId;
-        Update(position, title, outline);
+        Update(position, title, outline, summary);
     }
 
     public Guid Id { get; private set; }
@@ -25,9 +25,11 @@ public sealed class Lesson
 
     public string Outline { get; private set; } = string.Empty;
 
+    public string Summary { get; private set; } = string.Empty;
+
     public CourseEdition Edition { get; private set; } = null!;
 
-    public void Update(int position, string title, string outline)
+    public void Update(int position, string title, string outline, string? summary = null)
     {
         if (position <= 0)
         {
@@ -36,8 +38,11 @@ public sealed class Lesson
 
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
 
+        if (summary?.Contains('\0') == true) throw new ArgumentException("Stručný obsah nesmí obsahovat nulový znak.");
+        if (summary != null) Summary = summary;
         Position = position;
         Title = title.Trim();
         Outline = outline ?? string.Empty;
     }
 }
+

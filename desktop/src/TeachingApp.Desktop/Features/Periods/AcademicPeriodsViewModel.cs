@@ -5,6 +5,7 @@ using TeachingApp.Application.DTOs;
 using TeachingApp.Application.Interfaces;
 using TeachingApp.Application.Services;
 using TeachingApp.Desktop.Services;
+using TeachingApp.Infrastructure.Persistence;
 
 namespace TeachingApp.Desktop.Features.Periods;
 
@@ -16,6 +17,7 @@ public sealed partial class AcademicPeriodsViewModel : ObservableObject
     private readonly ICourseEditionCopyService _copy;
     private readonly PeriodSelectionService _period;
     private readonly IDialogService _dialogs;
+    private readonly CourseDirectoryService? _directories;
     private int _semesterRequest;
     private int _sourceRequest;
     public ObservableCollection<AcademicYearDto> Years { get; } = [];
@@ -38,11 +40,12 @@ public sealed partial class AcademicPeriodsViewModel : ObservableObject
     [ObservableProperty] private AcademicYearDto? _sourceYear;
     [ObservableProperty] private bool _isSourceLoading;
     [ObservableProperty] private bool _isSemesterLoading;
+    [ObservableProperty] private bool _copyFiles;
 
     public AcademicPeriodsViewModel(AcademicYearService years, AcademicSemesterService semesters,
-        CourseEditionService editions, ICourseEditionCopyService copy, PeriodSelectionService period, IDialogService dialogs)
+        CourseEditionService editions, ICourseEditionCopyService copy, PeriodSelectionService period, IDialogService dialogs, CourseDirectoryService? directories = null)
     {
-        _years = years; _semesters = semesters; _editions = editions; _copy = copy; _period = period; _dialogs = dialogs;
+        _years = years; _semesters = semesters; _editions = editions; _copy = copy; _period = period; _dialogs = dialogs; _directories = directories;
     }
 
     public async Task LoadAsync()
@@ -146,8 +149,28 @@ public sealed partial class AcademicPeriodsViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(NewYearName) || start > end) throw new ArgumentException("Vyplňte název roku a platný rozsah dat.");
         var selected = SourceEditions.Where(e => e.IsSelected).ToArray();
         var summary = selected.Length == 0 ? "Bez převzetí předmětů." : string.Join("\n", selected.Select(e => e.Label));
-        if (!_dialogs.Confirm("Založit nový akademický rok", $"{NewYearName.Trim()} ({start:dd.MM.yyyy}–{end:dd.MM.yyyy})\n{summary}\nPřevezmou se verze, lekce a vazby materiálů. Soubory zůstanou sdílené se zdrojem; kopie souborů se nevytváří. Studenti, body ani docházka se nepřenesou. Semestrální termíny zadáte samostatně. Pokračovat?")) return;
-        var year = await _copy.CreateYearAsync(NewYearName, start, end, selected.Select(e => e.Edition.Id).ToArray());
+        var folderMode = CopyFiles && selected.Length > 0 ? "Vzniknou samostatné kopie složek ve vybraném adresáři." : "Soubory zůstanou sdílené se zdrojem.";
+        if (!_dialogs.Confirm("Založit nový akademický rok", $"{NewYearName.Trim()} ({start:dd.MM.yyyy}–{end:dd.MM.yyyy})\n{summary}\nPřevezmou se verze, lekce a vazby materiálů. {folderMode} Studenti, body ani docházka se nepřenesou. Semestrální termíny zadáte samostatně. Pokračovat?")) return;
+        var ids = selected.Select(e => e.Edition.Id).ToArray();
+        AcademicYearDto year;
+        if (CopyFiles && ids.Length > 0)
+        {
+            var directories = _directories ?? throw new InvalidOperationException("Služba složek není dostupná.");
+            var parent = _dialogs.ChooseFolder("Vyberte nadřazenou složku pro kopie", directories.Root);
+            if (parent == null) return;
+            var copied = new Dictionary<Guid, string>();
+            try
+            {
+                foreach (var id in ids)
+                {
+                    var source = await directories.GetAsync(id) ?? throw new InvalidOperationException("Některá verze nemá namapovanou složku.");
+                    copied.Add(id, await Task.Run(() => directories.CopyToNewFolderAsync(source, parent)));
+                }
+                year = await _copy.CreateYearWithFoldersAsync(NewYearName, start, end, ids, copied);
+            }
+            catch (Exception ex) { throw new InvalidOperationException(ex.Message + " Vytvořené složky zůstaly zachovány: " + string.Join(", ", copied.Values), ex); }
+        }
+        else year = await _copy.CreateYearAsync(NewYearName, start, end, ids);
         NewYearName = ""; NewYearStart = NewYearEnd = null; SourceYear = null;
         await LoadAsync(); await _period.ReloadAsync();
         SelectedYear = Years.First(y => y.Id == year.Id); _period.SelectedYear = SelectedYear;

@@ -1396,7 +1396,7 @@
     "C:\\Users\\zacpalj\\.nuget\\packages\\": {}
   },
   "project": {
-    "version": "1.0.0",
+    "version": "0.2.0",
     "restore": {
       "projectUniqueName": "C:\\dev\\TeachingApp\\desktop\\src\\TeachingApp.Desktop\\TeachingApp.Desktop.csproj",
       "projectName": "TeachingApp.Desktop",

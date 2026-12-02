@@ -1,57 +1,62 @@
-# TeachingApp – vývojový základ
+# TeachingApp – příprava verze 0.2.0
 
-## Instalace (Windows)
-Předpoklady: .NET 10 SDK, Node.js 22.12+ (doporučeno aktuální LTS), VS Code, PowerShell 5.1/7, Python 3.11+ pro exporty. Rozbalte ZIP. V PowerShellu v rozbalené složce spusťte:
+## Požadavky a spuštění
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\init.ps1 -Destination D:\projekty\TeachingApp -OpenCode
-```
-
-Skript odmítne existující cílový adresář; při chybě může zůstat částečně vytvořený projekt. `-SkipRestore` vynechá instalaci balíčků (včetně volitelných .NET závislostí). Nic nenasazuje do cloudu.
-
-## Lokální spuštění
-- Desktop: `dotnet run --project desktop/src/TeachingApp.Desktop` (Windows). Při startu inicializuje lokální SQLite databázi, pak otevře WPF shell s hlavní hlavičkou, postranní navigací, stavovým řádkem a Dashboardem. Budoucí moduly jsou v nabídce zatím neaktivní.
-- Web: `cd web; npm run dev` (zatím výchozí React obrazovka, ne instalovatelná PWA).
-- Worker: `cd worker; npm run db:local; npm run dev`. Ověření `http://localhost:8787/api/v1/health`. Lokální Wrangler používá zástupné ID databáze; pro vzdálené prostředí je nutné vytvořit skutečnou D1 (`npx wrangler d1 create teachingapp`) a nahradit ID. Vzdálené migrace a deploy až po schválení infrastruktury a bezpečnostní implementaci.
-
-## Databáze
-`worker/migrations/0001_initial.sql` je kanonické společné schéma (kopie je v `database/schema.sql`); `database/local.sql` doplňuje tabulky pouze pro SQLite. Desktop při prvním spuštění aplikuje obě SQL migrace v transakcích a eviduje je v `__teachingapp_migrations`. Další změny zavádějte novými verzovanými skripty, nikdy nepřepisujte již aplikovanou migraci. Pokud aplikace najde existující DB bez migračního záznamu, ověří úplnost známého schématu a bezpečně ji převezme; neúplnou či neznámou DB odmítne změnit. EF Core mapuje akademické roky, předměty, jejich verze a lekce. Samostatná tabulka akademických semestrů zatím neexistuje: semestr je uložen jako `LS`/`ZS` přímo ve verzi předmětu. DB a logy desktopu jsou v `%LocalAppData%\TeachingApp` (`teachingapp.db`, `logs`).
+Windows a .NET 10 SDK. Ve složce projektu spusťte:
 
 ```powershell
-python -c "import sqlite3,pathlib; c=sqlite3.connect('teachingapp.db'); c.executescript(pathlib.Path('database/schema.sql').read_text(encoding='utf-8')); c.executescript(pathlib.Path('database/local.sql').read_text(encoding='utf-8')); c.close()"
+dotnet restore desktop/TeachingApp.sln
+dotnet run --project desktop/src/TeachingApp.Desktop/TeachingApp.Desktop.csproj
 ```
 
-Zapínejte FK na každém SQLite spojení. UUID generujte klientsky. Časy ukládejte jednotně v UTC ISO 8601 (výchozí CURRENT_TIMESTAMP normalizujte na hranici API); lokální čas rozvrhu interpretujte v Europe/Prague. Body jsou celá čísla v setinách (200 = 2 body). Importy STAG párujte podle externích ID, identitu studenta ověřte proti skutečnému stabilnímu identifikátoru STAG. Zrušení zápisů neznamená smazání historie. Pravidla zápočtu JSON validujte typově v API, počítejte nad ukončenými relevantními termíny, rozlišujte neznámou docházku a absenci a zveřejňujte předběžný stav odděleně od udělení zápočtu.
+Konfigurace, databáze a logy jsou standardně v `%LOCALAPPDATA%\TeachingApp`. V Nastavení vyberte kořen výuky, VS Code, Python a databázi. Změna umístění databáze se provede po restartu pomocí SQLite backup API; zdrojová databáze zůstane zachována. Zálohu lze vytvořit i tlačítkem v Nastavení. Existující cílový soubor se nepřepisuje.
 
-## Export notebooku
-V adresáři tools/notebook-exporter vytvořte `python -m venv .venv`, pak `.\.venv\Scripts\python.exe -m pip install -r requirements.txt` a `.\.venv\Scripts\python.exe -m playwright install chromium`. Spusťte `python export_notebook.py cesta.ipynb export pdf` (použijte Python z venv). Typy: slides, pdf, notebook. Slides jsou učitelský výstup, nikdy ho automaticky nepublikujte studentům. Studentský PDF/IPYNB odstraňuje vybrané tagy a všechny uložené výstupy kódu. Obrázky/relativní přílohy a metadata vyžadují kontrolu; skript není bezpečnostní sanitizér. Kód se nespouští. Export ověřte před zveřejněním.
+## Předměty a adresáře
 
-## Zásady implementace
-- D1 je autoritativní sdílený stav, SQLite lokální kopie, TaskHub vlastník úkolů, STAG vlastník oficiálních výsledků. Záznam změny a business operace musí být atomické; `applied_operations` zajišťuje idempotenci, `entity_versions` optimistické zamykání, `sync_changes` kurzor. Tyto mechanismy schéma připravuje, ale samo je neprovádí. Offline outbox je lokální.
-- Losování: jediný INSERT SELECT nad dostupnými otázkami s unikátními omezeními, ověření identity a stavu kandidáta; opakovaný požadavek vrací již přidělený slot. Žádné offline losování.
-- API musí kontrolovat členství a oprávnění, vazbu bodů na skutečnou skupinu studenta, vazbu aktivity na bodový záznam, rozsahy bodů, archivaci materiálů a neměnnost auditní historie. SQL kontroluje řadu, nikoli všechny doménové invarianty.
-- Před cloudem ověřte povolení UPOL, identitu/SSO, STAG API, Nextcloud, TaskHub API. Nepublikujte neveřejné soubory ani výsledky bez autorizace. Žádné osobní údaje do Gitu. Pro ostrý provoz zálohy, audit, retenční pravidla, testy obnovy a bezpečnosti.
-- Základ persistence: EF Core model a inicializace SQLite, repozitáře a aplikační služby pro akademické roky, předměty a jejich verze. Následuje UI seznamu předmětů a lekcí, lokální cesty, materiály, rozvrh, synchronizace a web.
+V navigaci otevřete **Předměty**. Lze vyhledávat, filtrovat podle vybraného období, spravovat předměty a jejich verze, archivovat je a kopírovat verzi včetně lekcí. Předmět s verzemi a verzi s navázanými daty nelze trvale odstranit. Přiřazení adresáře patří k verzi a ukládá se relativně ke kořeni výuky. Automatické hledání navrhuje složky `ZS/zkratka` nebo `LS/zkratka`; přijetí návrhu vyžaduje výběr. Zrušení vazby nemaže soubory. Adresář lze otevřít v Průzkumníku nebo v nastaveném VS Code.
 
+## Kurzy a lekce
 
-## Lokální nastavení a záloha (1.4)
+V navigaci otevřete **Kurzy** a nahoře vyberte aktivní verzi nearchivovaného předmětu v nearchivovaném roce. Vlevo je seznam lekcí, vpravo detail vybrané lekce včetně složky a materiálů. Pomocí lišty lze lekce zakládat, upravovat, přesouvat nebo odebrat z evidence. Soubory na disku se tím nemažou. Tlačítko prohledání kurzu zobrazí návrhy materiálů a cílových lekcí; názvy, cílové lekce a pořadí lze před importem upravit. Při importu v kartě Materiály se prohledává pouze vybraná lekce.
 
-V navigaci otevřete **Nastavení**, vyberte složku výuky, `Code.exe`, `python.exe` a umístění databáze a zvolte **Uložit nastavení**. Neplatné cesty se popisují pod jednotlivými poli a brání uložení. Konfigurace je atomicky ukládána do `%LOCALAPPDATA%\TeachingApp\settings.json`. Poškozený soubor nastavení se nepřepisuje výchozí konfigurací.
+Při kopírování verze předmětu nebo v průvodci novým rokem lze zachovat sdílené soubory, případně vybrat nadřazenou složku pro samostatnou kopii. Aplikace vytvoří novou složku bez přepisování existujících souborů. Pokud kopírování nebo databázová operace selže, již vytvořená kopie zůstává na disku a aplikace uvede její umístění. Kopírování odmítne propojené soubory a složky.
+## Export notebook?
 
-Nová cesta databáze se použije při příštím spuštění. Do té doby aplikace pracuje s původní databází, která je na obrazovce výslovně uvedena. Při spuštění se data přenesou SQLite backup API, zkontrolují příkazem `PRAGMA integrity_check` a teprve potom se přepne konfigurace. Původní soubor zůstává zachován. Existující cíl nelze přepsat. Když přenos selže, zobrazí se chyba a aplikace dál používá původní databázi; cestu lze v Nastavení opravit nebo změnu zrušit nastavením původní cesty.
+Na kartě **Prezentace** otevřete tlačítkem exportu výběr HTML prezentace, studentského notebooku a PDF. Před exportem uložte změny metadat. První nastavení Pythonu a Chromium, pravidla pro studentské soubory a omezení jsou v [návodu exportéru](../tools/notebook-exporter/README.md). Vygenerované soubory jsou výchozím nastavením neveřejné; obsah veřejných buněk včetně kódu a uložených výstupů před sdílením zkontrolujte.
 
-Tlačítko **Zálohovat databázi…** zálohuje aktuálně používanou databázi včetně potvrzených změn v SQLite WAL. Záloha se zveřejní v cílové cestě až po úspěšné kontrole integrity. Vyberte nový soubor; přepsání existující zálohy není povoleno.
+## Příprava studentských materiálů
 
-Ověření: `dotnet test desktop/tests/TeachingApp.Tests/TeachingApp.Tests.csproj`. Testy nastavení pokrývají načtení po restartu, poškozenou konfiguraci, přenos databáze, ochranu existujících souborů a zálohu otevřené WAL databáze včetně čitelnosti a integrity.
+Na kartě **Prezentace** tlačítko TeachingPresenter otevře živou prezentaci v prohlížeči. Okno TeachingApp ponechte otevřené; jeho zavřením se lokální server ukončí. Používá Python nastavený v aplikaci a vyžaduje balíčky `mistune` a `Pygments` z [požadavků TeachingPresenteru](../tools/TeachingPresenter/requirements.txt). Při chybějících závislostech je nainstalujte do tohoto Pythonu ručně; při spuštění aplikace se nic neinstaluje. Tlačítka v prezentaci mohou spouštět kód notebooku s oprávněními uživatele, nejde o sandbox. Úprava kódu je volitelná a výchozí vypnutá. Stávající export studentských materiálů používá samostatný exportér s pravidly TeachingApp.
 
-## Akademické roky a semestry (1.5)
+Buňky typu `trace` podle [dokumentace TeachingPresenteru](../tools/TeachingPresenter/README.md) umožňují ruční krokování v živé i exportované HTML prezentaci bez spuštění kódu. U veřejných buněk se údaje krokování zahrnou do studentského notebooku a jejich popisy do PDF; veškeré tyto údaje je proto před zveřejněním nutné zkontrolovat. Buňky `teacher-only` a poznámky se ze studentských výstupů nadále odstraňují.
 
-V navigaci otevřete **Akademické roky**. Zde lze založit nebo upravit rok a archivovat jej či obnovit. Názvy roků jsou jedinečné i mezi archivovanými záznamy. Archivace nemaže verze předmětů, lekce ani výsledky; před editací archivovaný rok obnovte.
+Na kartě **Materiály** lze zkontrolovat soubory, spustit export vybraných profilů a otevřít HTML prezentaci samostatně v prohlížeči. PDF se otevírají v Microsoft Edge a notebook v editoru buněk. Export probíhá v samostatném okně, takže je možné přepnout na jinou lekci.
 
-Pro uložený rok zvolte ZS nebo LS a vyplňte začátek a konec výuky i zkouškového. Zkouškové následuje po výuce, termíny musí ležet uvnitř roku a ZS/LS se nesmějí překrývat. Nelze změnit hranice roku tak, aby vyloučily uložené termíny. Aplikace skutečné termíny škol nepředvyplňuje.
+Zvolené výstupy se ukládají přímo do složky `export` v adresáři lekce. HTML prezentace používá šablonu TeachingPresenteru a obsahuje své prostředky. Před nahrazením existujícího souboru aplikace vyžádá potvrzení; ostatní existující soubory nemaže.
 
-V horní liště hlavního okna vyberte akademický rok a semestr. Výběr se ukládá do lokálního nastavení, obnoví se po restartu a filtruje seznam verzí předmětů i počty předmětů a lekcí na přehledu. Archivované roky lze zvolit pro prohlížení historie. Budoucí seznamy mohou odebírat stejnou službu `PeriodSelectionService`.
+Po kontrole obsahu označte vybrané aktuální studentské výstupy a příklady bez řešení jako **Připraveno ke zveřejnění**. Schválení je navázáno na obsah souboru a u exportů i zdrojového notebooku; změna nebo nový export vyžadují opětovnou kontrolu. Starší exporty bez zaznamenaného hashe výstupu je nutné znovu vytvořit. Připravenost sama nic nezveřejňuje.
 
-Záložka **Průvodce novým rokem** provede zadáním nového období, výběrem verzí ze zdrojového roku a potvrzením souhrnu. Převezmou se pouze vybrané verze a jejich lekce s novými ID; studenti, body, docházka a výsledky se nepřenášejí. Rok a všechny vybrané verze vznikají v jedné transakci. Zdrojový rok zůstává zachován. Bez výběru předmětů lze založit prázdný rok; termíny semestrů se zadávají samostatně.
+Tlačítko pro studentský balíček zobrazí všechny materiály, jejich stav a důvody vyloučení. V náhledu výslovně vyberte schválené soubory a uložte nový lokální ZIP. Původní notebook ani řešení se automaticky nepřidávají a žádná data se nenahrávají.
 
-Migrace `0003_academic_periods` přidává archivaci a tabulku termínů se složeným klíčem roku a ZS/LS. Existující vazby verzí předmětů se nemění. Kopírovací služba je sdíleným základem pro TA-31; nyní přebírá data současného doménového modelu (verze a lekce). Budoucí konfigurace modulů bude TA-31 rozšiřovat výslovně, bez kopírování provozních výsledků.
+## STAG
+
+Živé spojení s UPOL **není ověřeno ani implementováno**. Výsledek průzkumu a blokátory jsou v [STAG_UPOL.md](STAG_UPOL.md). Na obrazovce Předměty je výhradně **testovací import JSON**: tlačítkem v horní liště vyberte soubor syntetických dat, zkontrolujte náhled a potvrďte. Testovací import zapisuje do aktuální databáze, proto použijte samostatnou testovací databázi. Testovací ID nejsou ověřené identifikátory STAG. Ukázka je v [stag-test.json](stag-test.json). Zrušení náhledu nic neuloží; import je transakční a zachovává místní vazby adresářů. Konfliktní ID/zkratky a změny dat po vytvoření náhledu import zastaví.
+
+## Databáze a migrace
+
+Při spuštění se do SQLite postupně aplikují migrace `0001_shared_initial` až `0009_publication_approvals`. Evidují se v `__teachingapp_migrations`; další úpravy patří do nových migračních skriptů. Migrace zachovávají existující data. Neplatná stará data či konflikty normalizovaných hodnot mohou migraci zastavit; před opravou vytvořte zálohu. Migrace `0009` doplňuje evidenci schválených hashů a hashů exportovaných souborů. Historické migrace neupravujte.
+
+## Testy a stav ověření
+
+```powershell
+dotnet test desktop/tests/TeachingApp.Tests/TeachingApp.Tests.csproj
+```
+
+Automatické testy používají izolované SQLite databáze a pokrývají migrace, vazby, CRUD, archivaci, kopírování verzí, lokální cesty, testovací import a zálohy. Pokud běžící aplikace drží soubory sestavení, testy lze sestavit do samostatné složky pomocí `-p:OutDir=C:/dev/TeachingApp/.test-output/`.
+
+**Manuálně neověřeno:** úplný průchod WPF aplikací, včetně rozložení, přepínání lekcí při exportu, zobrazení na projektoru a otevírání skutečného Průzkumníka a VS Code. Podrobný postup pro samostatnou testovací databázi je v [checklistu pro Windows](ITERATION_02_WINDOWS_CHECKLIST.md). Živé STAG služby a práce s reálnými daty UPOL zůstávají neověřené. Web a worker nejsou dokončeným produkčním řešením.
+
+## Vydání
+
+Změny pro verzi 0.2.0 jsou v [CHANGELOG.md](../CHANGELOG.md). Kandidát zahrnuje automaticky ověřené části; neprovedené ruční WPF scénáře jsou výslovně uvedeny výše. Tag ani vydání zatím nevznikly.
+

@@ -39,6 +39,8 @@ public sealed class CourseEditionConfiguration : IEntityTypeConfiguration<Course
                 value => FromDatabaseValue(value)))
             .IsRequired();
         builder.Property(edition => edition.Name).HasColumnName("name").IsRequired();
+        builder.Property(edition => edition.Completion).HasColumnName("completion_type").HasConversion(new ValueConverter<CompletionType, string>(
+            value => CompletionToDatabase(value), value => CompletionFromDatabase(value))).HasDefaultValue(CompletionType.None).IsRequired();
         builder.Property(edition => edition.Archived)
             .HasColumnName("archived")
             .HasDefaultValue(false)
@@ -58,6 +60,16 @@ public sealed class CourseEditionConfiguration : IEntityTypeConfiguration<Course
             .OnDelete(DeleteBehavior.Restrict);
     }
 
+    private static string CompletionToDatabase(CompletionType value) => value switch
+    {
+        CompletionType.None => "none", CompletionType.Credit => "credit", CompletionType.Exam => "exam",
+        CompletionType.CreditExam => "credit_exam", _ => throw new InvalidOperationException("Neznámé zakončení.")
+    };
+    private static CompletionType CompletionFromDatabase(string value) => value switch
+    {
+        "none" => CompletionType.None, "credit" => CompletionType.Credit, "exam" => CompletionType.Exam,
+        "credit_exam" => CompletionType.CreditExam, _ => throw new InvalidOperationException("Neznámé zakončení.")
+    };
     private static string ToDatabaseValue(SemesterType value) => value switch
     {
         SemesterType.Winter => "ZS",

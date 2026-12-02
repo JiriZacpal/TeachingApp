@@ -8,4 +8,5 @@ public sealed record CourseEditionDto(
     Guid AcademicYearId,
     SemesterType Semester,
     string Name,
-    bool Archived);
+    bool Archived,
+    CompletionType Completion = CompletionType.None);

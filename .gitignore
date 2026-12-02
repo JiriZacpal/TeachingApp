@@ -1,0 +1,19 @@
+# Build products and local verification output
+**/bin/
+**/obj/
+.test-output/
+.scanner-test-output/
+.verify-nav/
+
+# Local Python environments and caches
+**/.venv/
+**/venv/
+**/__pycache__/
+*.py[cod]
+
+# Local databases, settings and generated course exports
+/database/*.db
+/database/*.db-*
+/database/settings.json
+**/.teachingapp-exports/
+**/.teachingapp-stage-*/

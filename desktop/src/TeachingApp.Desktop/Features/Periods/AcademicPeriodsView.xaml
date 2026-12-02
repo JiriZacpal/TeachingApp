@@ -31,8 +31,9 @@
      <TextBlock Text="Zdrojový rok"/><ComboBox ItemsSource="{Binding Years}" SelectedItem="{Binding SourceYear}" DisplayMemberPath="Name"/>
      <Button Content="Bez zdrojového roku" Command="{Binding ClearSourceCommand}" HorizontalAlignment="Left" Margin="0,8"/>
      <ItemsControl ItemsSource="{Binding SourceEditions}"><ItemsControl.ItemTemplate><DataTemplate><CheckBox Content="{Binding Label}" IsChecked="{Binding IsSelected}" Margin="0,4"/></DataTemplate></ItemsControl.ItemTemplate></ItemsControl>
+     <CheckBox Content="Vytvořit samostatné kopie zdrojových složek" IsChecked="{Binding CopyFiles}" Margin="0,12,0,0"/>
      <TextBlock Text="3. Kontrola a vytvoření" FontSize="18" FontWeight="SemiBold" Margin="0,20,0,8"/>
-     <TextBlock Text="Před uložením zkontrolujete souhrn. Vzniknou nové verze, lekce a vazby materiálů s novými ID. Soubory zůstanou sdílené se zdrojem; samostatná kopie složky zatím není dostupná. Studenti, body a docházka zůstanou pouze ve zdrojovém roce. Termíny semestrů zadáte po vytvoření roku." TextWrapping="Wrap"/>
+     <TextBlock Text="Vzniknou nové verze, lekce a vazby s novými ID. Bez zaškrtnutí zůstanou soubory sdílené. Při kopírování vyberete nadřazenou složku; žádné existující soubory se nepřepíší. Studenti, body a docházka se nepřenesou." TextWrapping="Wrap"/>
      <Button Content="Zkontrolovat a vytvořit rok…" Command="{Binding FinishWizardCommand}" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,12"/>
     </StackPanel></ScrollViewer>
    </TabItem>

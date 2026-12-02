@@ -1,7 +1,8 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using TeachingApp.Application.Interfaces;
+using TeachingApp.Application.Services;
 using TeachingApp.Infrastructure.Persistence;
 using TeachingApp.Infrastructure.Persistence.Repositories;
 
@@ -27,7 +28,11 @@ public static class DependencyInjection
         services.AddTransient<ICourseRepository, CourseRepository>();
         services.AddTransient<ICourseEditionRepository, CourseEditionRepository>();
         services.AddTransient<ILessonRepository, LessonRepository>();
+        services.AddTransient<IContentRepository, ContentRepository>();
+        services.AddTransient<LessonService>();
+        services.AddTransient<CourseScanImportService>();
 
         return services;
     }
 }
+

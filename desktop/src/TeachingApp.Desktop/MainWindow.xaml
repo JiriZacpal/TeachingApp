@@ -14,7 +14,7 @@
         Background="{StaticResource BrushBackground}">
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="164"/>
+            <ColumnDefinition x:Name="NavigationColumn" Width="164"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
@@ -56,18 +56,24 @@
                 BorderBrush="{StaticResource BrushBorder}"
                 BorderThickness="0,0,1,0">
             <DockPanel>
+                <Button x:Name="NavigationToggle" DockPanel.Dock="Top" HorizontalAlignment="Right" Margin="8,8,8,0" Padding="8,4" Click="ToggleNavigation" ToolTip="Sbalit navigaci" AutomationProperties.Name="Sbalit navigaci">
+                    <TextBlock x:Name="NavigationToggleIcon" FontFamily="Segoe MDL2 Assets" Text="&#xE76B;"/>
+                </Button>
+                <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
                 <ItemsControl ItemsSource="{Binding NavigationItems}"
-                              Margin="8,14,8,0">
+                              Margin="8,8,8,0">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Button Height="38"
+                            <Button Height="42"
                                     Margin="0,1"
-                                    Padding="9,0"
+                                    Padding="7,0"
                                     HorizontalContentAlignment="Left"
                                     IsEnabled="{Binding IsAvailable}"
                                     Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                     CommandParameter="{Binding Destination}"
                                     ToolTip="{Binding Title}"
+                                    ToolTipService.ShowOnDisabled="True"
+                                    AutomationProperties.Name="{Binding Title}"
                                     Foreground="{StaticResource BrushText}"
                                     BorderThickness="0"
                                     Cursor="Hand">
@@ -83,13 +89,15 @@
                                                             Padding="{TemplateBinding Padding}">
                                                         <StackPanel Orientation="Horizontal">
                                                             <TextBlock Text="{Binding Icon}"
-                                                                       Width="25"
-                                                                       FontSize="13"
-                                                                       VerticalAlignment="Center"
-                                                                       Foreground="{StaticResource BrushTextMuted}"/>
+                                                                       Width="30"
+                                                                       FontFamily="Segoe MDL2 Assets"
+                                                                       FontSize="21"
+                                                                       VerticalAlignment="Center"/>
                                                             <TextBlock Text="{Binding Title}"
                                                                        VerticalAlignment="Center"
-                                                                       FontSize="13"/>
+                                                                       FontSize="13">
+                                                                <TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                                                            </TextBlock>
                                                         </StackPanel>
                                                     </Border>
                                                     <ControlTemplate.Triggers>
@@ -101,7 +109,7 @@
                                                             <Setter TargetName="Border" Property="Background" Value="#F2F5F8"/>
                                                         </Trigger>
                                                         <Trigger Property="IsEnabled" Value="False">
-                                                            <Setter Property="Opacity" Value="0.42"/>
+                                                            <Setter Property="Opacity" Value="0.6"/>
                                                         </Trigger>
                                                     </ControlTemplate.Triggers>
                                                 </ControlTemplate>
@@ -113,6 +121,7 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                </ScrollViewer>
             </DockPanel>
         </Border>
 

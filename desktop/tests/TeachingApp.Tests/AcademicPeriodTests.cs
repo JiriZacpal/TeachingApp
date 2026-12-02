@@ -1,8 +1,10 @@
-using System.IO;
+﻿using System.IO;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using TeachingApp.Application.Interfaces;
+using TeachingApp.Application.DTOs;
+using TeachingApp.Integrations;
 using TeachingApp.Application.Services;
 using TeachingApp.Desktop.Features.Dashboard;
 using TeachingApp.Desktop.Features.Periods;
@@ -282,6 +284,373 @@ public sealed class AcademicPeriodTests : IAsyncLifetime
         public void ShowInformation(string title, string message) { }
     }
 
+    [Fact]
+    public async Task Course_archive_preserves_history_and_copy_preserves_completion_and_lessons()
+    {
+        var (year, source, lesson) = await SeedAsync();
+        var courses = _provider.GetRequiredService<CourseService>();
+        await Editions.UpdateAsync(source.Id, source.Name, false, completion: CompletionType.CreditExam);
+        await courses.DeleteAsync(source.CourseId);
+        Assert.True((await courses.GetByIdAsync(source.CourseId))!.Archived);
+        Assert.NotNull(await Editions.GetByIdAsync(source.Id));
+        await courses.SetArchivedAsync(source.CourseId, false);
+        Assert.False((await courses.GetByIdAsync(source.CourseId))!.Archived);
+        var target = await Years.CreateAsync("2028/2029", new(2028, 9, 1), new(2029, 8, 31));
+        var copied = await Copy.CopyAsync(source.Id, target.Id, SemesterType.Summer);
+        Assert.NotEqual(source.Id, copied.Id);
+        Assert.Equal(CompletionType.CreditExam, copied.Completion);
+        await using var db = await Factory.CreateDbContextAsync();
+        var newLesson = await db.Lessons.SingleAsync(l => l.EditionId == copied.Id);
+        Assert.NotEqual(lesson.Id, newLesson.Id);
+        Assert.Equal(lesson.Title, newLesson.Title);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Copy.CopyAsync(source.Id, target.Id, SemesterType.Summer));
+        Assert.Equal(2, await db.CourseEditions.CountAsync());
+    }
+
+    [Fact]
+    public async Task Database_rejects_invalid_courses_completion_and_duplicate_periods()
+    {
+        var (year, edition, _) = await SeedAsync();
+        await using var db = await Factory.CreateDbContextAsync();
+        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("UPDATE courses SET code='   '"));
+        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("UPDATE courses SET name='   '"));
+        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("UPDATE course_editions SET completion_type='bad'"));
+        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("INSERT INTO courses(id,department,code,name) SELECT 'duplicate', department, code, 'Duplicate' FROM courses LIMIT 1"));
+        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("INSERT INTO course_editions(id,course_id,academic_year_id,semester,name) SELECT 'duplicate',course_id,academic_year_id,semester,'Duplicate' FROM course_editions LIMIT 1"));
+        Assert.Equal(CompletionType.None, (await Editions.GetByIdAsync(edition.Id))!.Completion);
+    }
+
+    [Fact]
+    public async Task Directory_mapping_persists_for_selected_edition_and_cannot_escape_root()
+    {
+        var (_, edition, _) = await SeedAsync();
+        var root = Path.Combine(_directory, "teaching"); var folder = Path.Combine(root, "ALG");
+        Directory.CreateDirectory(folder);
+        Settings.Save(Settings.Current with { TeachingRoot = root });
+        var paths = new CourseDirectoryService(Factory, Settings);
+        await paths.SaveAsync(edition.Id, folder);
+        Assert.Equal("ALG", await paths.GetAsync(edition.Id));
+        Assert.Equal(folder, paths.Resolve("ALG"));
+        await Assert.ThrowsAsync<ArgumentException>(() => paths.SaveAsync(edition.Id, _directory));
+        Assert.Throws<InvalidOperationException>(() => paths.Resolve(".."));
+    }
+    [Fact]
+    public async Task Permanent_deletion_requires_no_history_and_keeps_directory_on_disk()
+    {
+        var (year, source, _) = await SeedAsync();
+        var courses = _provider.GetRequiredService<CourseService>();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => courses.DeletePermanentlyAsync(source.CourseId));
+        var root = Path.Combine(_directory, "teaching"); var folder = Path.Combine(root, "ALG"); Directory.CreateDirectory(folder);
+        Settings.Save(Settings.Current with { TeachingRoot = root });
+        var paths = new CourseDirectoryService(Factory, Settings);
+        await paths.SaveAsync(source.Id, folder);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Editions.DeletePermanentlyAsync(source.Id));
+        Assert.Equal("ALG", await paths.GetAsync(source.Id));
+        Assert.NotNull(await Editions.GetByIdAsync(source.Id));
+        var clean = await Editions.CreateAsync(source.CourseId, year.Id, SemesterType.Summer, "Čistá verze");
+        await paths.SaveAsync(clean.Id, folder);
+        await Editions.DeletePermanentlyAsync(clean.Id);
+        Assert.Null(await Editions.GetByIdAsync(clean.Id));
+        Assert.Null(await paths.GetAsync(clean.Id));
+        Assert.True(Directory.Exists(folder));
+        var empty = await courses.CreateAsync("KMI", "EMPTY", "Prázdný");
+        await courses.DeletePermanentlyAsync(empty.Id);
+        Assert.Null(await courses.GetByIdAsync(empty.Id));
+    }
+
+    [Fact]
+    public async Task Semester_can_change_but_duplicate_and_invalid_values_are_rejected()
+    {
+        var (year, source, lesson) = await SeedAsync();
+        await Editions.ChangeSemesterAsync(source.Id, SemesterType.Summer);
+        Assert.Equal(SemesterType.Summer, (await Editions.GetByIdAsync(source.Id))!.Semester);
+        await using (var db = await Factory.CreateDbContextAsync()) Assert.True(await db.Lessons.AnyAsync(l => l.Id == lesson.Id));
+        var other = await Editions.CreateAsync(source.CourseId, year.Id, SemesterType.Winter, "Další verze");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Editions.ChangeSemesterAsync(source.Id, SemesterType.Winter));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => Editions.ChangeSemesterAsync(source.Id, (SemesterType)100));
+        Assert.Equal(SemesterType.Summer, (await Editions.GetByIdAsync(source.Id))!.Semester);
+        Assert.NotNull(await Editions.GetByIdAsync(other.Id));
+    }
+    [Fact]
+    public async Task Editing_course_and_edition_saves_all_fields_and_rejects_duplicate_period_atomically()
+    {
+        var (year, source, _) = await SeedAsync();
+        var courses = _provider.GetRequiredService<CourseService>();
+        var updatedCourse = await courses.UpdateAsync(source.CourseId, "kmi", "new", "Nový název", "STAG", archived: true);
+        Assert.True(updatedCourse.Archived);
+        Assert.Equal("NEW", (await courses.GetByIdAsync(source.CourseId))!.Code);
+        var target = await Years.CreateAsync("2028/2029", new(2028, 9, 1), new(2029, 8, 31));
+        var updated = await Editions.UpdateAsync(source.Id, "Nová verze", true, completion: CompletionType.Exam, academicYearId: target.Id, semester: SemesterType.Summer);
+        Assert.Equal(target.Id, updated.AcademicYearId);
+        Assert.Equal(SemesterType.Summer, updated.Semester);
+        Assert.True(updated.Archived);
+        Assert.Equal(CompletionType.Exam, updated.Completion);
+        await Editions.CreateAsync(source.CourseId, year.Id, SemesterType.Winter, "Obsazená verze");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Editions.UpdateAsync(source.Id, "Neuložit", false, completion: CompletionType.Credit, academicYearId: year.Id, semester: SemesterType.Winter));
+        Assert.Equal(updated, await Editions.GetByIdAsync(source.Id));
+    }
+    [Fact]
+    public async Task Course_validation_is_enforced_by_services_and_sqlite_for_unicode_whitespace_duplicates_and_references()
+    {
+        var (year, edition, _) = await SeedAsync();
+        var courses = _provider.GetRequiredService<CourseService>();
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => courses.CreateAsync("KMI", "X", "\u00a0\u2003"));
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => courses.CreateAsync("KMI", "X", "Bad\0name"));
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => courses.CreateAsync("KMI", "číslo", "Name"));
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => Editions.CreateAsync(edition.CourseId, year.Id, SemesterType.Summer, "\u2003"));
+        await Assert.ThrowsAnyAsync<ArgumentException>(() => Editions.CreateAsync(edition.CourseId, year.Id, SemesterType.Summer, "Name", completion: (CompletionType)99));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => Editions.CreateAsync(Guid.NewGuid(), year.Id, SemesterType.Summer, "Name"));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => Editions.CreateAsync(edition.CourseId, Guid.NewGuid(), SemesterType.Summer, "Name"));
+        await using var db = await Factory.CreateDbContextAsync();
+        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("UPDATE courses SET name=char(160,8195)"));
+        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("UPDATE course_editions SET name=char(11,12)"));
+        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("UPDATE courses SET name='bad'||char(0)||'name'"));
+        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("UPDATE courses SET stag_id=char(160,8195)"));
+        await db.Database.ExecuteSqlRawAsync("UPDATE courses SET stag_id=char(160)||'STAG-1'||char(8195)");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => courses.CreateAsync("KMI", "OTHER", "Other", "STAG-1"));
+        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("INSERT INTO courses(id,department,code,name,stag_id) VALUES('new','KMI','OTHER','Other','STAG-1')"));
+        await Assert.ThrowsAsync<SqliteException>(() => db.Database.ExecuteSqlRawAsync("INSERT INTO course_editions(id,course_id,academic_year_id,semester,name) VALUES('bad','missing','missing','ZS','Bad')"));
+    }
+    [Fact]
+    public async Task Directory_candidates_follow_semester_and_mapping_survives_root_change_and_removal()
+    {
+        var (_, edition, _) = await SeedAsync();
+        var root = Path.Combine(_directory, "Výuka s mezerami");
+        var winter = Path.Combine(root, "ZS", "ALG"); var summer = Path.Combine(root, "LS", "ALG");
+        Directory.CreateDirectory(winter); Directory.CreateDirectory(summer);
+        var sourceFile = Path.Combine(winter, "lesson.txt"); await File.WriteAllTextAsync(sourceFile, "data");
+        Settings.Save(Settings.Current with { TeachingRoot = root });
+        var paths = new CourseDirectoryService(Factory, Settings);
+        Assert.Equal(Path.Combine("ZS", "ALG"), Assert.Single(paths.FindCandidates(SemesterType.Winter, "alg")));
+        Assert.Equal(Path.Combine("LS", "ALG"), Assert.Single(paths.FindCandidates(SemesterType.Summer, "ALG")));
+        Assert.Empty(paths.FindCandidates(SemesterType.Winter, "MISSING"));
+        Assert.Throws<ArgumentException>(() => paths.FindCandidates(SemesterType.Winter, "../ALG"));
+        await paths.SaveAsync(edition.Id, winter);
+        var root2 = Path.Combine(_directory, "Nový kořen"); var winter2 = Path.Combine(root2, "ZS", "ALG"); Directory.CreateDirectory(winter2);
+        Settings.Save(Settings.Current with { TeachingRoot = root2 });
+        var relative = await paths.GetAsync(edition.Id);
+        Assert.Equal(Path.Combine("ZS", "ALG"), relative);
+        Assert.Equal(winter2, paths.Resolve(relative!));
+        Directory.Delete(winter2);
+        Assert.Throws<DirectoryNotFoundException>(() => paths.Resolve(relative!));
+        await paths.ClearAsync(edition.Id);
+        Assert.Null(await paths.GetAsync(edition.Id));
+        Assert.True(File.Exists(sourceFile));
+        Assert.Throws<InvalidOperationException>(() => paths.Resolve("../escape"));
+    }
+
+    [Fact]
+    public async Task Launch_arguments_keep_spaces_and_missing_vscode_is_reported()
+    {
+        var (_, edition, _) = await SeedAsync();
+        var root = Path.Combine(_directory, "Výuka s mezerami"); var folder = Path.Combine(root, "ZS", "ALG"); Directory.CreateDirectory(folder);
+        Settings.Save(Settings.Current with { TeachingRoot = root, VsCodePath = "" });
+        var paths = new CourseDirectoryService(Factory, Settings);
+        await paths.SaveAsync(edition.Id, folder);
+        var relative = (await paths.GetAsync(edition.Id))!;
+        var explorer = paths.CreateExplorerStartInfo(relative);
+        Assert.False(explorer.UseShellExecute); Assert.Equal(folder, Assert.Single(explorer.ArgumentList));
+        Assert.Throws<InvalidOperationException>(() => paths.CreateVsCodeStartInfo(relative));
+        var editor = Path.Combine(_directory, "VS Code", "Code.exe"); Directory.CreateDirectory(Path.GetDirectoryName(editor)!); await File.WriteAllTextAsync(editor, "");
+        Settings.Save(Settings.Current with { VsCodePath = editor });
+        var start = paths.CreateVsCodeStartInfo(relative);
+        Assert.Equal(editor, start.FileName); Assert.False(start.UseShellExecute); Assert.Equal(folder, Assert.Single(start.ArgumentList));
+    }
+    [Fact]
+    public async Task Test_import_is_idempotent_preserves_mapping_and_rejects_stale_preview()
+    {
+        var year = await Years.CreateAsync("2026/2027", new(2026, 9, 1), new(2027, 8, 31));
+        var courses = _provider.GetRequiredService<CourseService>();
+        var original = await courses.CreateAsync("KMI", "ALG", "Původní", "synthetic-1");
+        var edition = await Editions.CreateAsync(original.Id, year.Id, SemesterType.Winter, "Verze");
+        var root = Path.Combine(_directory, "vyuka"); var folder = Path.Combine(root, "ZS", "ALG"); Directory.CreateDirectory(folder);
+        Settings.Save(Settings.Current with { TeachingRoot = root }); var paths = new CourseDirectoryService(Factory, Settings);
+        await paths.SaveAsync(edition.Id, folder);
+        var fixture = Path.Combine(_directory, "fixture.json");
+        await File.WriteAllTextAsync(fixture, "[{\"ExternalId\":\"synthetic-1\",\"Department\":\"kmi\",\"Code\":\"alg\",\"Name\":\"Nový název\"}]");
+        IStagService source = new TestStagService(fixture);
+        var importer = new StagCourseImportService(Factory);
+        var items = await source.GetCoursesAsync(); var preview = await importer.PreviewAsync(items);
+        Assert.Equal("Upravit", Assert.Single(preview.Rows).Action);
+        await importer.ApplyAsync(preview);
+        Assert.Equal("Nový název", (await courses.GetByIdAsync(original.Id))!.Name);
+        Assert.Equal(Path.Combine("ZS", "ALG"), await paths.GetAsync(edition.Id));
+        var second = await importer.PreviewAsync(items); Assert.Equal("Beze změny", Assert.Single(second.Rows).Action);
+        await importer.ApplyAsync(second); Assert.Single(await courses.GetAllAsync());
+        await courses.UpdateAsync(original.Id, "KMI", "ALG", "Místní úprava", "synthetic-1");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => importer.ApplyAsync(second));
+        Assert.Equal("Místní úprava", (await courses.GetByIdAsync(original.Id))!.Name);
+    }
+
+    [Fact]
+    public async Task Test_import_rejects_conflicts_without_partial_writes()
+    {
+        var courses = _provider.GetRequiredService<CourseService>();
+        await courses.CreateAsync("KMI", "ALG", "Existing", "id-1");
+        var importer = new StagCourseImportService(Factory);
+        var conflicting = new[] { new StagCourseDto("id-2", "KMI", "NEW", "New"), new StagCourseDto("id-3", "KMI", "ALG", "Conflict") };
+        await Assert.ThrowsAsync<InvalidOperationException>(() => importer.PreviewAsync(conflicting));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => importer.PreviewAsync(new[] { conflicting[0], conflicting[0] }));
+        Assert.Single(await courses.GetAllAsync());
+    }
+    [Fact]
+    public async Task Lesson_reordering_is_transactional_and_preserves_identifiers()
+    {
+        var (year, first, lesson) = await SeedAsync();
+        var repo = _provider.GetRequiredService<ILessonRepository>();
+        var second = new Lesson(Guid.NewGuid(), first.Id, 2, "Další"); await repo.AddAsync(second);
+        await repo.ReorderAsync(first.Id, new[] { second.Id, lesson.Id });
+        var ordered = await repo.GetByEditionAsync(first.Id);
+        Assert.Equal(new[] { second.Id, lesson.Id }, ordered.Select(l => l.Id));
+        Assert.Equal(new[] { 1, 2 }, ordered.Select(l => l.Position));
+        await Assert.ThrowsAsync<ArgumentException>(() => repo.ReorderAsync(first.Id, new[] { lesson.Id, lesson.Id }));
+        await Assert.ThrowsAsync<ArgumentException>(() => repo.ReorderAsync(first.Id, new[] { lesson.Id, Guid.NewGuid() }));
+        Assert.Equal(new[] { second.Id, lesson.Id }, (await repo.GetByEditionAsync(first.Id)).Select(l => l.Id));
+    }
+
+    [Fact]
+    public async Task Materials_and_local_metadata_enforce_edition_boundaries_and_do_not_publish()
+    {
+        var (year, edition, lesson) = await SeedAsync();
+        var repo = _provider.GetRequiredService<IContentRepository>();
+        var main = await repo.AddMaterialAsync(edition.Id, lesson.Id, "notebook", "Hlavní", "01/uvod.ipynb", isMain: true);
+        var another = await repo.AddMaterialAsync(edition.Id, lesson.Id, "notebook", "Druhý", "01/dalsi.ipynb", sourceMaterialId: main.Id);
+        Assert.Equal(2, (await repo.GetMaterialsAsync(lesson.Id)).Count);
+        Assert.False((await repo.GetMetadataAsync(main.Id))!.PublishRequested);
+        await Assert.ThrowsAsync<SqliteException>(() => repo.AddMaterialAsync(edition.Id, lesson.Id, "notebook", "Další hlavní", null, isMain: true));
+        await Assert.ThrowsAsync<ArgumentException>(() => repo.AddMaterialAsync(edition.Id, lesson.Id, "other", "Soubor", "../mimo"));
+        var otherEdition = await Editions.CreateAsync(edition.CourseId, year.Id, SemesterType.Summer, "Jiná verze");
+        var otherLesson = new Lesson(Guid.NewGuid(), otherEdition.Id, 1, "Jiná"); await _provider.GetRequiredService<ILessonRepository>().AddAsync(otherLesson);
+        await Assert.ThrowsAsync<SqliteException>(() => repo.AddMaterialAsync(edition.Id, otherLesson.Id, "notebook", "Špatná lekce", null));
+        await Assert.ThrowsAsync<SqliteException>(() => repo.AddMaterialAsync(otherEdition.Id, otherLesson.Id, "notebook", "Špatný zdroj", null, sourceMaterialId: main.Id));
+        var hash = new string('a', 64); var revision = await repo.AddRevisionAsync(main.Id, hash);
+        Assert.Single(await repo.GetRevisionsAsync(main.Id));
+        await repo.SaveMetadataAsync(new(main.Id, "available", hash, DateTimeOffset.UtcNow, true));
+        Assert.True((await repo.GetMetadataAsync(main.Id))!.PublishRequested);
+        await repo.AddExportAsync(new(Guid.NewGuid(), main.Id, revision.Id, "student-pdf", hash, "succeeded", "export/studium.pdf", DateTimeOffset.UtcNow));
+        Assert.Single(await repo.GetExportsAsync(main.Id));
+        await Assert.ThrowsAsync<SqliteException>(() => repo.AddExportAsync(new(Guid.NewGuid(), another.Id, revision.Id, "student-pdf", hash, "succeeded", null, DateTimeOffset.UtcNow)));
+        await repo.SetLessonPathAsync(lesson.Id, "01_uvod"); Assert.Equal("01_uvod", await repo.GetLessonPathAsync(lesson.Id));
+        await using var db = await Factory.CreateDbContextAsync();
+        Assert.Equal(0, await db.Database.SqlQueryRaw<int>("SELECT count(*) AS Value FROM publications").SingleAsync());
+    }
+    [Fact]
+    public async Task Content_migration_upgrades_existing_data_and_preserves_local_paths_and_settings()
+    {
+        var (_, edition, lesson) = await SeedAsync();
+        var repo = _provider.GetRequiredService<IContentRepository>();
+        var material = await repo.AddMaterialAsync(edition.Id, lesson.Id, "notebook", "Existující", "01/old.ipynb");
+        await using (var db = await Factory.CreateDbContextAsync())
+        {
+            await db.Database.ExecuteSqlRawAsync("INSERT INTO local_settings(key,value) VALUES('example','keep'); DROP TABLE local_material_state; DELETE FROM __teachingapp_migrations WHERE migration_id='0008_material_state'; DROP TABLE local_export_records; DROP TABLE local_material_metadata; DROP TABLE local_lesson_paths; DROP TRIGGER materials_no_self_source_insert; DROP TRIGGER materials_no_self_source_update; DROP INDEX ux_material_main_notebook; ALTER TABLE materials DROP COLUMN is_main; DELETE FROM __teachingapp_migrations WHERE migration_id='0006_content_model';");
+        }
+        await _provider.GetRequiredService<IDatabaseInitializer>().InitializeAsync();
+        await _provider.GetRequiredService<IDatabaseInitializer>().InitializeAsync();
+        var persisted = Assert.Single(await repo.GetMaterialsAsync(lesson.Id));
+        Assert.Equal(material.Id, persisted.Id); Assert.Equal("01/old.ipynb", persisted.RelativePath); Assert.False(persisted.IsMain);
+        await using var check = await Factory.CreateDbContextAsync();
+        Assert.True(await check.Lessons.AnyAsync(x => x.Id == lesson.Id));
+        Assert.Equal(1, await check.Database.SqlQueryRaw<int>("SELECT count(*) AS Value FROM local_settings WHERE key='example' AND value='keep'").SingleAsync());
+        Assert.Equal(0, await check.Database.SqlQueryRaw<int>("SELECT count(*) AS Value FROM pragma_foreign_key_check").SingleAsync());
+        Assert.False((await repo.GetMetadataAsync(material.Id))!.PublishRequested);
+        Assert.Equal(material.Id, (await check.Materials.SingleAsync()).Id);
+    }
+    [Fact]
+    public async Task Publication_migration_upgrades_existing_database_without_losing_materials()
+    {
+        var (_, edition, lesson) = await SeedAsync();
+        var content = _provider.GetRequiredService<IContentRepository>();
+        var material = await content.AddMaterialAsync(edition.Id, lesson.Id, "notebook", "Stávající", "01/zdroj.ipynb");
+        await using (var db = await Factory.CreateDbContextAsync())
+            await db.Database.ExecuteSqlRawAsync("DROP TABLE local_publication_approvals; DROP TABLE local_export_output_hashes; DELETE FROM __teachingapp_migrations WHERE migration_id='0009_publication_approvals';");
+        await _provider.GetRequiredService<IDatabaseInitializer>().InitializeAsync();
+        await _provider.GetRequiredService<IDatabaseInitializer>().InitializeAsync();
+        Assert.Equal(material.Id, Assert.Single(await content.GetMaterialsAsync(lesson.Id)).Id);
+        await using var check = await Factory.CreateDbContextAsync();
+        Assert.Equal(0, await check.Database.SqlQueryRaw<int>("SELECT count(*) AS Value FROM pragma_foreign_key_check").SingleAsync());
+        Assert.Equal(1, await check.Database.SqlQueryRaw<int>("SELECT count(*) AS Value FROM __teachingapp_migrations WHERE migration_id='0009_publication_approvals'").SingleAsync());
+    }
+    [Fact]
+    public async Task Lesson_insert_edit_reorder_and_delete_preserve_paths_and_boundaries()
+    {
+        var (_, edition, original) = await SeedAsync();
+        var service = _provider.GetRequiredService<LessonService>();
+        var content = _provider.GetRequiredService<IContentRepository>();
+        var inserted = await service.InsertAsync(edition.Id, 0, "Nová", "První řádek\nDruhý řádek", "lekce/01", "Úvod");
+        var list = await service.GetByEditionAsync(edition.Id);
+        Assert.Equal(new[] { inserted.Id, original.Id }, list.Select(x => x.Id));
+        Assert.Equal("lekce/01", list[0].RelativePath); Assert.Equal("Úvod", list[0].Summary);
+        await service.SaveAsync(inserted.Id, "Změněná", "# Osnova\n- První\n- **Druhý**", "**Stručně**\nDalší řádek", "lekce/02");
+        var updated = (await service.GetByEditionAsync(edition.Id))[0];
+        Assert.Equal("Změněná", updated.Title); Assert.Equal("**Stručně**\nDalší řádek", updated.Summary); Assert.Equal("# Osnova\n- První\n- **Druhý**", updated.Outline); Assert.Equal("lekce/02", updated.RelativePath);
+        await Assert.ThrowsAsync<ArgumentException>(() => service.SaveAsync(inserted.Id, "Neuložit", "", "", "../mimo"));
+        Assert.Equal(updated, (await service.GetByEditionAsync(edition.Id))[0]);
+        await content.AddMaterialAsync(edition.Id, inserted.Id, "notebook", "Obsazený", "lekce/02/test.ipynb");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.DeleteAsync(inserted.Id));
+        Assert.Equal("lekce/02", await content.GetLessonPathAsync(inserted.Id));
+        var root = Path.Combine(_directory, "lessons"); Directory.CreateDirectory(root); var file = Path.Combine(root, "keep.txt"); await File.WriteAllTextAsync(file, "unchanged");
+        await service.DeleteAsync(original.Id); Assert.True(File.Exists(file));
+        Assert.Equal(inserted.Id, Assert.Single(await service.GetByEditionAsync(edition.Id)).Id);
+    }
+    [Fact]
+    public async Task Independent_content_copy_uses_new_folder_and_keeps_original_unchanged()
+    {
+        var (_, source, lesson) = await SeedAsync();
+        var root = Path.Combine(_directory, "copy-root"); var original = Path.Combine(root, "předmět", "01 lekce");
+        Directory.CreateDirectory(original);
+        var input = Path.Combine(original, "ukázka.ipynb"); await File.WriteAllTextAsync(input, "original");
+        Settings.Save(Settings.Current with { TeachingRoot = root });
+        var paths = new CourseDirectoryService(Factory, Settings); await paths.SaveAsync(source.Id, Path.GetDirectoryName(original)!);
+        var content = _provider.GetRequiredService<IContentRepository>();
+        var material = await content.AddMaterialAsync(source.Id, lesson.Id, "notebook", "Notebook", "01 lekce/ukázka.ipynb", isMain: true);
+        var relative = await paths.CopyToNewFolderAsync("předmět", root);
+        var target = await Years.CreateAsync("2032/2033", new(2032, 9, 1), new(2033, 8, 31));
+        var edition = await Copy.CopyToFolderAsync(source.Id, target.Id, SemesterType.Winter, relative);
+        Assert.Equal(relative.Replace('\\', '/'), (await paths.GetAsync(edition.Id))!.Replace('\\', '/'));
+        var copiedLesson = Assert.Single(await _provider.GetRequiredService<ILessonRepository>().GetByEditionAsync(edition.Id));
+        var copied = Assert.Single(await content.GetMaterialsAsync(copiedLesson.Id));
+        Assert.NotEqual(material.Id, copied.Id);
+        var copiedFile = paths.ResolveCourseFile(relative, copied.RelativePath!);
+        Assert.Equal("original", await File.ReadAllTextAsync(copiedFile));
+        await File.WriteAllTextAsync(copiedFile, "změněná kopie");
+        Assert.Equal("original", await File.ReadAllTextAsync(input));
+        var wizardRelative = await paths.CopyToNewFolderAsync("předmět", root);
+        var year = await Copy.CreateYearWithFoldersAsync("2033/2034", new(2033, 9, 1), new(2034, 8, 31), [source.Id], new Dictionary<Guid, string> { [source.Id] = wizardRelative });
+        var wizardEdition = Assert.Single(await Editions.GetAllAsync(academicYearId: year.Id));
+        Assert.Equal(wizardRelative.Replace('\\', '/'), (await paths.GetAsync(wizardEdition.Id))!.Replace('\\', '/'));
+        await Assert.ThrowsAsync<ArgumentException>(() => paths.CopyToNewFolderAsync("předmět", original));
+    }
+    [Fact]
+    public async Task Shared_content_copy_remaps_ids_and_paths_without_publication_or_exports()
+    {
+        var (_, source, lesson) = await SeedAsync();
+        var content = _provider.GetRequiredService<IContentRepository>();
+        var root = Path.Combine(_directory, "teaching"); var folder = Path.Combine(root, "ZS", "ALG"); Directory.CreateDirectory(folder);
+        Settings.Save(Settings.Current with { TeachingRoot = root }); var paths = new CourseDirectoryService(Factory, Settings); await paths.SaveAsync(source.Id, folder);
+        await content.SetLessonPathAsync(lesson.Id, "ZS/ALG/01");
+        var main = await content.AddMaterialAsync(source.Id, lesson.Id, "notebook", "Zdroj", "ZS/ALG/01/source.ipynb", isMain: true);
+        var other = await content.AddMaterialAsync(source.Id, lesson.Id, "other", "Výstup", "ZS/ALG/01/output.pdf", sourceMaterialId: main.Id);
+        var hash = new string('a', 64); var revision = await content.AddRevisionAsync(main.Id, hash);
+        await content.SaveMetadataAsync(new(main.Id, "available", hash, DateTimeOffset.UtcNow, true));
+        await content.AddExportAsync(new(Guid.NewGuid(), main.Id, revision.Id, "pdf", hash, "succeeded", null, DateTimeOffset.UtcNow));
+        var target = await Years.CreateAsync("2030/2031", new(2030, 9, 1), new(2031, 8, 31));
+        var copy = await Copy.CopyAsync(source.Id, target.Id, SemesterType.Winter);
+        var copiedLesson = Assert.Single(await _provider.GetRequiredService<ILessonRepository>().GetByEditionAsync(copy.Id));
+        Assert.NotEqual(lesson.Id, copiedLesson.Id);
+        Assert.Equal("ZS/ALG/01", await content.GetLessonPathAsync(copiedLesson.Id));
+        Assert.Equal(await paths.GetAsync(source.Id), await paths.GetAsync(copy.Id));
+        var materials = await content.GetMaterialsAsync(copiedLesson.Id); Assert.Equal(2, materials.Count);
+        var copiedMain = materials.Single(m => m.IsMain); var copiedOther = materials.Single(m => !m.IsMain);
+        Assert.NotEqual(main.Id, copiedMain.Id); Assert.NotEqual(other.Id, copiedOther.Id);
+        Assert.Equal(copiedMain.Id, copiedOther.SourceMaterialId); Assert.Equal(main.RelativePath, copiedMain.RelativePath);
+        Assert.False((await content.GetMetadataAsync(copiedMain.Id))!.PublishRequested);
+        Assert.Empty(await content.GetRevisionsAsync(copiedMain.Id)); Assert.Empty(await content.GetExportsAsync(copiedMain.Id));
+        var newYear = await Copy.CreateYearAsync("2031/2032", new(2031, 9, 1), new(2032, 8, 31), new[] { source.Id });
+        var wizardCopy = Assert.Single(await Editions.GetAllAsync(academicYearId: newYear.Id));
+        var wizardLesson = Assert.Single(await _provider.GetRequiredService<ILessonRepository>().GetByEditionAsync(wizardCopy.Id));
+        Assert.Equal(2, (await content.GetMaterialsAsync(wizardLesson.Id)).Count);
+        Assert.Equal(await paths.GetAsync(source.Id), await paths.GetAsync(wizardCopy.Id));
+    }
     private async Task<(TeachingApp.Application.DTOs.AcademicYearDto Year, TeachingApp.Application.DTOs.CourseEditionDto Edition, Lesson Lesson)> SeedAsync()
     {
         var year = await Years.CreateAsync("2026/2027", new(2026, 9, 1), new(2027, 8, 31));
@@ -292,3 +661,5 @@ public sealed class AcademicPeriodTests : IAsyncLifetime
         return (year, edition, lesson);
     }
 }
+
+

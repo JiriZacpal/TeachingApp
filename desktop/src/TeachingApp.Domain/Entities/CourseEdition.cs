@@ -15,7 +15,8 @@ public sealed class CourseEdition
         Guid academicYearId,
         SemesterType semester,
         string name,
-        bool archived = false)
+        bool archived = false,
+        CompletionType completion = CompletionType.None)
     {
         if (!Enum.IsDefined(semester))
         {
@@ -26,7 +27,7 @@ public sealed class CourseEdition
         CourseId = courseId;
         AcademicYearId = academicYearId;
         Semester = semester;
-        Update(name, archived);
+        Update(name, archived, completion);
     }
 
     public Guid Id { get; private set; }
@@ -41,14 +42,32 @@ public sealed class CourseEdition
 
     public bool Archived { get; private set; }
 
+    public CompletionType Completion { get; private set; }
+
     public Course Course { get; private set; } = null!;
 
     public AcademicYear AcademicYear { get; private set; } = null!;
 
-    public void Update(string name, bool archived)
+    public void SetPeriod(Guid academicYearId, SemesterType semester)
+    {
+        if (academicYearId == Guid.Empty) throw new ArgumentException("Vyberte akademický rok.", nameof(academicYearId));
+        SetSemester(semester);
+        AcademicYearId = academicYearId;
+    }
+
+    public void SetSemester(SemesterType semester)
+    {
+        if (!Enum.IsDefined(semester)) throw new ArgumentOutOfRangeException(nameof(semester));
+        Semester = semester;
+    }
+
+    public void Update(string name, bool archived, CompletionType? completion = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        if (name.Contains('\0')) throw new ArgumentException("Název nesmí obsahovat nulový znak.", nameof(name));
 
+        if (completion.HasValue && !Enum.IsDefined(completion.Value)) throw new ArgumentOutOfRangeException(nameof(completion));
+        if (completion.HasValue) Completion = completion.Value;
         Name = name.Trim();
         Archived = archived;
     }

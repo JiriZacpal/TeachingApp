@@ -1,0 +1,4 @@
+﻿[
+  { "ExternalId": "TEST-001", "Department": "TEST", "Code": "ALG", "Name": "Testovací algoritmy" },
+  { "ExternalId": "TEST-002", "Department": "TEST", "Code": "DB", "Name": "Testovací databáze" }
+]

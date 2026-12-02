@@ -1,4 +1,4 @@
-using System.Data.Common;
+﻿using System.Data.Common;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
@@ -34,7 +34,13 @@ public sealed class DatabaseInitializer(IDbContextFactory<TeachingAppDbContext> 
     [
         new("0001_shared_initial", "TeachingApp.Infrastructure.Migrations.0001_initial.sql"),
         new("0002_local_sqlite", "TeachingApp.Infrastructure.Migrations.0002_local.sql"),
-        new("0003_academic_periods", "TeachingApp.Infrastructure.Migrations.0003_academic_periods.sql")
+        new("0003_academic_periods", "TeachingApp.Infrastructure.Migrations.0003_academic_periods.sql"),
+        new("0004_courses", "TeachingApp.Infrastructure.Migrations.0004_courses.sql"),
+        new("0005_course_validation", "TeachingApp.Infrastructure.Migrations.0005_course_validation.sql"),
+        new("0006_content_model", "TeachingApp.Infrastructure.Migrations.0006_content_model.sql"),
+        new("0007_lesson_summary", "TeachingApp.Infrastructure.Migrations.0007_lesson_summary.sql"),
+        new("0008_material_state", "TeachingApp.Infrastructure.Migrations.0008_material_state.sql"),
+        new("0009_publication_approvals", "TeachingApp.Infrastructure.Migrations.0009_publication_approvals.sql")
     ];
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
@@ -76,6 +82,12 @@ public sealed class DatabaseInitializer(IDbContextFactory<TeachingAppDbContext> 
 
             var script = await ReadMigrationAsync(migration.ResourceName, cancellationToken);
             var expectedObjects = GetCreatedObjectNames(script);
+            if (migration.Id is "0004_courses" or "0006_content_model" or "0007_lesson_summary")
+            {
+                await ApplyMigrationAsync(connection, migration.Id, script, cancellationToken);
+                appliedMigrations.Add(migration.Id);
+                continue;
+            }
             var existingObjects = await ReadObjectNamesAsync(connection, cancellationToken);
             var presentObjects = expectedObjects.Intersect(existingObjects, StringComparer.OrdinalIgnoreCase).ToArray();
 
@@ -355,3 +367,5 @@ public sealed class DatabaseInitializer(IDbContextFactory<TeachingAppDbContext> 
 
     private sealed record Migration(string Id, string ResourceName);
 }
+
+

@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
@@ -63,6 +63,23 @@ public sealed partial class SettingsViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private async Task DiagnosePythonAsync()
+    {
+        if (IsBusy) return;
+        IsBusy = true;
+        try
+        {
+            if (PathValidator.Validate(PythonPath, "python") is { } error) throw new InvalidOperationException(error);
+            var script = Path.Combine(AppContext.BaseDirectory, "notebook-exporter", "exporter.py");
+            var result = await new TeachingApp.Infrastructure.Persistence.ExportProcessRunner().RunAsync(PythonPath, [script, "--diagnose"], TimeSpan.FromSeconds(30));
+            using var json = System.Text.Json.JsonDocument.Parse(result.StandardOutput);
+            var checks = json.RootElement.GetProperty("checks").EnumerateArray().Select(c => $"{c.GetProperty("name").GetString()}: {(c.GetProperty("ok").GetBoolean() ? "OK" : "chybí / nesprávná verze")} ({c.GetProperty("actual")})");
+            Status = string.Join(Environment.NewLine, checks) + Environment.NewLine + (result.ExitCode == 0 ? "Prostředí je připraveno." : "Návod k instalaci: " + Path.Combine(AppContext.BaseDirectory, "notebook-exporter", "README.md"));
+        }
+        catch (Exception ex) { Status = "Diagnostika Pythonu selhala: " + ex.Message + " Návod: " + Path.Combine(AppContext.BaseDirectory, "notebook-exporter", "README.md"); }
+        finally { IsBusy = false; }
+    }
+    [RelayCommand]
     private void Save()
     {
         if (IsBusy) return;
@@ -112,3 +129,4 @@ public sealed partial class SettingsViewModel : ObservableObject
         finally { IsBusy = false; }
     }
 }
+

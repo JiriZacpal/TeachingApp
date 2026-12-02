@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.Sqlite;
 using TeachingApp.Application.Interfaces;
 using TeachingApp.Domain.Entities;
 using TeachingApp.Domain.Enums;
@@ -83,7 +84,18 @@ public sealed class CourseEditionRepository(IDbContextFactory<TeachingAppDbConte
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         var edition = await context.CourseEditions.FindAsync(new object[] { id }, cancellationToken)
             ?? throw new KeyNotFoundException($"Verze předmětu {id} nebyla nalezena.");
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
+        // The path is only a local mapping; no filesystem content is deleted.
+        await context.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM local_course_paths WHERE edition_id = {id.ToString()}", cancellationToken);
         context.CourseEditions.Remove(edition);
-        await context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException { SqliteExtendedErrorCode: 787 })
+        {
+            throw new InvalidOperationException("Verze obsahuje navázaná data. Odstraňte je nejprve, nebo verzi archivujte.", ex);
+        }
     }
 }

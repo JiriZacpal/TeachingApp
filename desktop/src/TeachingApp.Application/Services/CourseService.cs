@@ -11,11 +11,11 @@ public sealed class CourseService(ICourseRepository repository)
         string code,
         string name,
         string? stagId = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, bool archived = false)
     {
         Validate(department, code, name);
-        department = department.Trim();
-        code = code.Trim();
+        department = department.Trim().ToUpperInvariant();
+        code = code.Trim().ToUpperInvariant();
         name = name.Trim();
         stagId = NormalizeOptional(stagId);
 
@@ -31,6 +31,7 @@ public sealed class CourseService(ICourseRepository repository)
         }
 
         var course = new Course(Guid.NewGuid(), department, code, name, stagId);
+        course.SetArchived(archived);
         await repository.AddAsync(course, cancellationToken);
         return ToDto(course);
     }
@@ -53,11 +54,11 @@ public sealed class CourseService(ICourseRepository repository)
         string code,
         string name,
         string? stagId = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, bool? archived = null)
     {
         Validate(department, code, name);
-        department = department.Trim();
-        code = code.Trim();
+        department = department.Trim().ToUpperInvariant();
+        code = code.Trim().ToUpperInvariant();
         name = name.Trim();
         stagId = NormalizeOptional(stagId);
         var course = await repository.GetByIdAsync(id, cancellationToken)
@@ -74,15 +75,24 @@ public sealed class CourseService(ICourseRepository repository)
         }
 
         course.Update(department, code, name, stagId);
+        if (archived.HasValue) course.SetArchived(archived.Value);
         await repository.UpdateAsync(course, cancellationToken);
         return ToDto(course);
     }
 
-    public Task DeleteAsync(Guid id, CancellationToken cancellationToken = default) =>
+    public async Task SetArchivedAsync(Guid id, bool archived, CancellationToken cancellationToken = default)
+    {
+        var course = await repository.GetByIdAsync(id, cancellationToken) ?? throw new KeyNotFoundException("Předmět nebyl nalezen.");
+        course.SetArchived(archived);
+        await repository.UpdateAsync(course, cancellationToken);
+    }
+    public Task DeleteAsync(Guid id, CancellationToken cancellationToken = default) => SetArchivedAsync(id, true, cancellationToken);
+
+    public Task DeletePermanentlyAsync(Guid id, CancellationToken cancellationToken = default) =>
         repository.DeleteAsync(id, cancellationToken);
 
     private static CourseDto ToDto(Course course) =>
-        new(course.Id, course.Department, course.Code, course.Name, course.StagId);
+        new(course.Id, course.Department, course.Code, course.Name, course.StagId, course.Archived);
 
     private static string? NormalizeOptional(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();

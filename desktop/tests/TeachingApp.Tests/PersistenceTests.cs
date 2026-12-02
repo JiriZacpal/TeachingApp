@@ -15,6 +15,42 @@ namespace TeachingApp.Tests;
 public sealed class PersistenceTests
 {
     [Fact]
+    public async Task Validation_migration_rolls_back_if_existing_data_is_invalid()
+    {
+        var cs = new SqliteConnectionStringBuilder { DataSource = $"migration-{Guid.NewGuid():N}", Mode = SqliteOpenMode.Memory, Cache = SqliteCacheMode.Shared, ForeignKeys = true }.ToString();
+        await using var connection = new SqliteConnection(cs); await connection.OpenAsync();
+        var initializer = new DatabaseInitializer(new TestContextFactory(cs));
+        await initializer.InitializeAsync();
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "DROP TRIGGER course_validation_0005_insert; DROP TRIGGER course_validation_0005_update; DROP TRIGGER edition_validation_0005_insert; DROP TRIGGER edition_validation_0005_update; DROP INDEX ux_courses_stag_whitespace; DELETE FROM __teachingapp_migrations WHERE migration_id='0005_course_validation'; INSERT INTO courses(id,department,code,name) VALUES('legacy','KMI','BAD',char(160));";
+            await command.ExecuteNonQueryAsync();
+        }
+        await Assert.ThrowsAsync<SqliteException>(() => initializer.InitializeAsync());
+        await using var check = connection.CreateCommand();
+        check.CommandText = "SELECT (SELECT count(*) FROM courses WHERE id='legacy') || ':' || (SELECT count(*) FROM sqlite_master WHERE name='course_validation_0005_preflight') || ':' || (SELECT count(*) FROM __teachingapp_migrations WHERE migration_id='0005_course_validation')";
+        Assert.Equal("1:0:0", await check.ExecuteScalarAsync());
+    }
+    [Fact]
+    public async Task Legacy_courses_migrate_without_losing_existing_editions()
+    {
+        var cs = new SqliteConnectionStringBuilder { DataSource = $"legacy-{Guid.NewGuid():N}", Mode = SqliteOpenMode.Memory, Cache = SqliteCacheMode.Shared, ForeignKeys = true }.ToString();
+        await using var connection = new SqliteConnection(cs); await connection.OpenAsync();
+        var assembly = typeof(DatabaseInitializer).Assembly;
+        await ExecuteEmbeddedScriptAsync(connection, assembly, "TeachingApp.Infrastructure.Migrations.0001_initial.sql");
+        await ExecuteEmbeddedScriptAsync(connection, assembly, "TeachingApp.Infrastructure.Migrations.0002_local.sql");
+        await ExecuteEmbeddedScriptAsync(connection, assembly, "TeachingApp.Infrastructure.Migrations.0003_academic_periods.sql");
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "INSERT INTO courses(id,department,code,name) VALUES ('legacy','kmi','alg','Algoritmy');";
+            await command.ExecuteNonQueryAsync();
+        }
+        await new DatabaseInitializer(new TestContextFactory(cs)).InitializeAsync();
+        await using var check = connection.CreateCommand();
+        check.CommandText = "SELECT department || '/' || code || '/' || archived FROM courses WHERE id='legacy'";
+        Assert.Equal("KMI/ALG/0", await check.ExecuteScalarAsync());
+    }
+    [Fact]
     public async Task Initialization_is_repeatable_and_foreign_keys_are_enforced()
     {
         var connectionString = new SqliteConnectionStringBuilder
@@ -53,6 +89,25 @@ public sealed class PersistenceTests
         await Assert.ThrowsAsync<DbUpdateException>(() => context.SaveChangesAsync());
     }
 
+    [Fact]
+    public async Task Course_codes_are_normalized_and_duplicates_are_rejected()
+    {
+        var connectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = $"TeachingApp-{Guid.NewGuid():N}", Mode = SqliteOpenMode.Memory,
+            Cache = SqliteCacheMode.Shared, ForeignKeys = true
+        }.ToString();
+        await using var anchor = new SqliteConnection(connectionString);
+        await anchor.OpenAsync();
+        var factory = new TestContextFactory(connectionString);
+        await new DatabaseInitializer(factory).InitializeAsync();
+        var service = new CourseService(new CourseRepository(factory));
+        var course = await service.CreateAsync(" kmi ", " alg ", "Algoritmy");
+        Assert.Equal("KMI", course.Department);
+        Assert.Equal("ALG", course.Code);
+        Assert.Equal(course, await service.GetByIdAsync(course.Id));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.CreateAsync("KMI", "AlG", "Jiný"));
+    }
     [Fact]
     public async Task Course_edition_service_rejects_duplicate_course_period()
     {

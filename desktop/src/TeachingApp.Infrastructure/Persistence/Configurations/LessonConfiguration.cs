@@ -26,6 +26,7 @@ public sealed class LessonConfiguration : IEntityTypeConfiguration<Lesson>
         builder.Property(lesson => lesson.Position).HasColumnName("position").IsRequired();
         builder.Property(lesson => lesson.Title).HasColumnName("title").IsRequired();
         builder.Property(lesson => lesson.Outline).HasColumnName("outline").HasDefaultValue("").IsRequired();
+        builder.Property(lesson => lesson.Summary).HasColumnName("summary").HasDefaultValue("").IsRequired();
         builder.HasIndex(lesson => new { lesson.EditionId, lesson.Position }).IsUnique();
         builder.HasIndex(lesson => new { lesson.Id, lesson.EditionId }).IsUnique();
         builder.HasOne(lesson => lesson.Edition)

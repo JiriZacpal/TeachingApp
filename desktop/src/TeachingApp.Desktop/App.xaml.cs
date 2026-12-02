@@ -72,6 +72,8 @@ public partial class App : System.Windows.Application
             services.AddTransient<CourseDirectoryService>();
             services.AddTransient<MaterialOverviewService>();
             services.AddTransient<MaterialManagementService>();
+            services.AddTransient<NotebookExportService>();
+            services.AddTransient<PublicationService>();
             services.AddTransient<StagCourseImportService>();
             services.AddSingleton<INavigationService, NavigationService>();
             services.AddSingleton<IDialogService, DialogService>();
@@ -163,6 +165,8 @@ public partial class App : System.Windows.Application
         LogException(e.Exception, "unobserved task");
     }
 }
+
+
 
 
 

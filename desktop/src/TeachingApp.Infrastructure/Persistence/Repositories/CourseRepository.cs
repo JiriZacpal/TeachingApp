@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.Sqlite;
 using TeachingApp.Application.Interfaces;
 using TeachingApp.Domain.Entities;
 
@@ -31,8 +32,8 @@ public sealed class CourseRepository(IDbContextFactory<TeachingAppDbContext> con
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
         return await context.Courses.AnyAsync(
-            course => course.Department == department &&
-                      course.Code == code &&
+            course => course.Department.ToUpper() == department.ToUpper() &&
+                      course.Code.ToUpper() == code.ToUpper() &&
                       (!exceptId.HasValue || course.Id != exceptId.Value),
             cancellationToken);
     }
@@ -43,9 +44,10 @@ public sealed class CourseRepository(IDbContextFactory<TeachingAppDbContext> con
         CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
-        return await context.Courses.AnyAsync(
-            course => course.StagId == stagId && (!exceptId.HasValue || course.Id != exceptId.Value),
-            cancellationToken);
+        var ids = await context.Courses.AsNoTracking()
+            .Where(course => course.StagId != null && (!exceptId.HasValue || course.Id != exceptId.Value))
+            .Select(course => course.StagId!).ToListAsync(cancellationToken);
+        return ids.Any(value => string.Equals(value.Trim(), stagId, StringComparison.Ordinal));
     }
 
     public async Task AddAsync(Course course, CancellationToken cancellationToken = default)
@@ -70,6 +72,8 @@ public sealed class CourseRepository(IDbContextFactory<TeachingAppDbContext> con
         var course = await context.Courses.FindAsync(new object[] { id }, cancellationToken)
             ?? throw new KeyNotFoundException($"Předmět {id} nebyl nalezen.");
         context.Courses.Remove(course);
-        await context.SaveChangesAsync(cancellationToken);
+        try { await context.SaveChangesAsync(cancellationToken); }
+        catch (DbUpdateException ex) when (ex.InnerException is SqliteException { SqliteExtendedErrorCode: 787 })
+        { throw new InvalidOperationException("Předmět obsahuje verze. Nejprve odstraňte jeho verze nebo předmět archivujte.", ex); }
     }
 }

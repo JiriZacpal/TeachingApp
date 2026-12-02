@@ -15,7 +15,7 @@ public sealed class CourseEditionService(
         Guid academicYearId,
         SemesterType semester,
         string name,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, CompletionType completion = CompletionType.None, bool archived = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         if (!Enum.IsDefined(semester))
@@ -35,7 +35,7 @@ public sealed class CourseEditionService(
             courseId,
             academicYearId,
             semester,
-            name);
+            name, archived, completion);
         await editions.AddAsync(edition, cancellationToken);
         return ToDto(edition);
     }
@@ -60,19 +60,41 @@ public sealed class CourseEditionService(
         Guid id,
         string name,
         bool archived,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, CompletionType? completion = null, Guid? academicYearId = null, SemesterType? semester = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         var edition = await editions.GetByIdAsync(id, cancellationToken)
             ?? throw new KeyNotFoundException($"Verze předmětu {id} nebyla nalezena.");
-        edition.Update(name, archived);
+        var targetYear = academicYearId ?? edition.AcademicYearId;
+        var targetSemester = semester ?? edition.Semester;
+        if (!Enum.IsDefined(targetSemester)) throw new ArgumentOutOfRangeException(nameof(semester));
+        await EnsureReferencesExistAsync(edition.CourseId, targetYear, cancellationToken);
+        if (await editions.ExistsAsync(edition.CourseId, targetYear, targetSemester, id, cancellationToken))
+            throw new InvalidOperationException("Verze tohoto předmětu pro daný akademický rok a semestr již existuje.");
+        edition.SetPeriod(targetYear, targetSemester);
+        edition.Update(name, archived, completion);
         await editions.UpdateAsync(edition, cancellationToken);
         return ToDto(edition);
     }
 
-    public Task DeleteAsync(Guid id, CancellationToken cancellationToken = default) =>
-        editions.DeleteAsync(id, cancellationToken);
+    public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var edition = await editions.GetByIdAsync(id, cancellationToken) ?? throw new KeyNotFoundException("Verze předmětu nebyla nalezena.");
+        edition.Update(edition.Name, true);
+        await editions.UpdateAsync(edition, cancellationToken);
+    }
 
+    public Task DeletePermanentlyAsync(Guid id, CancellationToken cancellationToken = default) => editions.DeleteAsync(id, cancellationToken);
+
+    public async Task ChangeSemesterAsync(Guid id, SemesterType semester, CancellationToken cancellationToken = default)
+    {
+        if (!Enum.IsDefined(semester)) throw new ArgumentOutOfRangeException(nameof(semester));
+        var edition = await editions.GetByIdAsync(id, cancellationToken) ?? throw new KeyNotFoundException("Verze předmětu nebyla nalezena.");
+        if (await editions.ExistsAsync(edition.CourseId, edition.AcademicYearId, semester, id, cancellationToken))
+            throw new InvalidOperationException("Verze tohoto předmětu pro daný akademický rok a semestr již existuje.");
+        edition.SetSemester(semester);
+        await editions.UpdateAsync(edition, cancellationToken);
+    }
     private async Task EnsureReferencesExistAsync(
         Guid courseId,
         Guid academicYearId,
@@ -96,5 +118,6 @@ public sealed class CourseEditionService(
             edition.AcademicYearId,
             edition.Semester,
             edition.Name,
-            edition.Archived);
+            edition.Archived,
+            edition.Completion);
 }

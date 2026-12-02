@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,18 +38,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _navigationService.DestinationChanged += OnDestinationChanged;
         NavigationItems =
         [
-            new NavigationItem("Přehled", "▦", NavigationDestination.Dashboard, true),
-            new NavigationItem("Předměty", "▯", NavigationDestination.Courses, true),
-            new NavigationItem("Kurzy", "▤", NavigationDestination.CourseWorkspace, true),
-            new NavigationItem("Rozvrh", "▦", NavigationDestination.Schedule, false),
-            new NavigationItem("Materiály", "▱", NavigationDestination.Materials, false),
-            new NavigationItem("Studenti", "♙", NavigationDestination.Students, false),
-            new NavigationItem("Hodnocení", "✓", NavigationDestination.Assessment, false),
-            new NavigationItem("Zkoušení", "⌂", NavigationDestination.Examination, false),
-            new NavigationItem("Úkoly", "☑", NavigationDestination.Tasks, false),
-            new NavigationItem("Synchronizace", "↻", NavigationDestination.Synchronization, false),
-            new NavigationItem("Nastavení", "⚙", NavigationDestination.Settings, true),
-            new NavigationItem("Akademické roky", "▦", NavigationDestination.Periods, true)
+            new NavigationItem("Přehled", "\uE80F", NavigationDestination.Dashboard, true),
+            new NavigationItem("Předměty", "\uE8A5", NavigationDestination.Courses, true),
+            new NavigationItem("Kurzy", "\uE8F1", NavigationDestination.CourseWorkspace, true),
+            new NavigationItem("Rozvrh", "\uE787", NavigationDestination.Schedule, false),
+            new NavigationItem("Materiály", "\uE8B7", NavigationDestination.Materials, false),
+            new NavigationItem("Studenti", "\uE716", NavigationDestination.Students, false),
+            new NavigationItem("Hodnocení", "\uE734", NavigationDestination.Assessment, false),
+            new NavigationItem("Zkoušení", "\uE897", NavigationDestination.Examination, false),
+            new NavigationItem("Úkoly", "\uE73E", NavigationDestination.Tasks, false),
+            new NavigationItem("Synchronizace", "\uE895", NavigationDestination.Synchronization, false),
+            new NavigationItem("Nastavení", "\uE713", NavigationDestination.Settings, true),
+            new NavigationItem("Akademické roky", "\uE823", NavigationDestination.Periods, true)
         ];
         NavigateCommand = new RelayCommand<NavigationDestination>(Navigate);
         OnDestinationChanged(this, NavigationDestination.Dashboard);
@@ -64,6 +64,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private void Navigate(NavigationDestination destination)
     {
+        if (destination != _navigationService.CurrentDestination && CurrentView is CourseWorkspaceView workspace && !workspace.CanLeave()) return;
         _navigationService.NavigateTo(destination);
     }
 
@@ -139,3 +140,4 @@ public sealed partial class NavigationItem : ObservableObject
     [ObservableProperty]
     private bool _isSelected;
 }
+

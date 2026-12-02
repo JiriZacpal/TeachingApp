@@ -1,6 +1,12 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <EmbeddedResource Include="Persistence\Migrations\0009_publication_approvals.sql" LogicalName="TeachingApp.Infrastructure.Migrations.0009_publication_approvals.sql" />
+    <EmbeddedResource Include="Persistence\Migrations\0008_material_state.sql" LogicalName="TeachingApp.Infrastructure.Migrations.0008_material_state.sql" />
+    <EmbeddedResource Include="Persistence\Migrations\0007_lesson_summary.sql" LogicalName="TeachingApp.Infrastructure.Migrations.0007_lesson_summary.sql" />
+    <EmbeddedResource Include="Persistence\Migrations\0006_content_model.sql" LogicalName="TeachingApp.Infrastructure.Migrations.0006_content_model.sql" />
+    <EmbeddedResource Include="Persistence\Migrations\0005_course_validation.sql" LogicalName="TeachingApp.Infrastructure.Migrations.0005_course_validation.sql" />
+    <EmbeddedResource Include="Persistence\Migrations\0004_courses.sql" LogicalName="TeachingApp.Infrastructure.Migrations.0004_courses.sql" />
     <EmbeddedResource Include="Persistence\Migrations\0003_academic_periods.sql" LogicalName="TeachingApp.Infrastructure.Migrations.0003_academic_periods.sql" />
     <ProjectReference Include="..\TeachingApp.Application\TeachingApp.Application.csproj" />
   </ItemGroup>
@@ -23,3 +29,6 @@
   </PropertyGroup>
 
 </Project>
+
+
+

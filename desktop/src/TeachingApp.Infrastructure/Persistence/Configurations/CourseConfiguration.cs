@@ -21,6 +21,7 @@ public sealed class CourseConfiguration : IEntityTypeConfiguration<Course>
         builder.Property(course => course.Code).HasColumnName("code").IsRequired();
         builder.Property(course => course.Name).HasColumnName("name").IsRequired();
         builder.Property(course => course.StagId).HasColumnName("stag_id");
+        builder.Property(course => course.Archived).HasColumnName("archived").HasDefaultValue(false);
         builder.HasIndex(course => new { course.Department, course.Code }).IsUnique();
         builder.HasIndex(course => course.StagId).IsUnique();
     }

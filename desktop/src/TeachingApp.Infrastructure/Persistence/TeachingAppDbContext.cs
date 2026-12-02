@@ -14,6 +14,9 @@ public sealed class TeachingAppDbContext(DbContextOptions<TeachingAppDbContext> 
 
     public DbSet<Lesson> Lessons => Set<Lesson>();
 
+    public DbSet<Material> Materials => Set<Material>();
+    public DbSet<MaterialRevision> MaterialRevisions => Set<MaterialRevision>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(TeachingAppDbContext).Assembly);

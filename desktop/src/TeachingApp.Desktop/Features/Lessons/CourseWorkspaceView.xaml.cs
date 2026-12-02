@@ -14,6 +14,8 @@ public partial class CourseWorkspaceView : UserControl
     private readonly AcademicYearService years;
     private readonly PeriodSelectionService period;
     private readonly LessonsView lessonView;
+    private CourseOption? activeCourse;
+    private bool revertingCourse;
     public CourseWorkspaceView(CourseService courses, CourseEditionService editions, AcademicYearService years, PeriodSelectionService period, LessonsView lessonView)
     {
         this.courses = courses; this.editions = editions; this.years = years; this.period = period; this.lessonView = lessonView;
@@ -35,9 +37,23 @@ public partial class CourseWorkspaceView : UserControl
         }
         catch (Exception ex) { Status.Text = "Kurzy se nepodařilo načíst: " + ex.Message; }
     }
-    private async void CourseChanged(object sender, SelectionChangedEventArgs e) => await lessonView.SelectEditionAsync((CoursePicker.SelectedItem as CourseOption)?.Edition.Id);
+    private async void CourseChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (revertingCourse) return;
+        var next = CoursePicker.SelectedItem as CourseOption;
+        if (activeCourse != null && next?.Edition.Id != activeCourse.Edition.Id && !lessonView.CanLeave())
+        {
+            revertingCourse = true; CoursePicker.SelectedItem = activeCourse; revertingCourse = false; return;
+        }
+        if (activeCourse != null && next?.Edition.Id != activeCourse.Edition.Id) lessonView.DiscardEditor();
+        activeCourse = next;
+        await lessonView.SelectEditionAsync(next?.Edition.Id);
+    }
+    public bool CanLeave() => lessonView.CanLeave();
     private sealed record CourseOption(CourseEditionDto Edition, CourseDto Course, AcademicYearDto Year)
     {
         public string Label => $"{Course.Department}/{Course.Code} – {Course.Name} · {Year.Name} · {(Edition.Semester == SemesterType.Winter ? "ZS" : "LS")}";
     }
 }
+
+

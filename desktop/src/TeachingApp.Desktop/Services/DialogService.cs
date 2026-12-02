@@ -4,6 +4,11 @@ namespace TeachingApp.Desktop.Services;
 
 public sealed class DialogService : IDialogService
 {
+    public string? ChooseFolder(string title, string initialDirectory)
+    {
+        var picker = new Microsoft.Win32.OpenFolderDialog { Title = title, InitialDirectory = initialDirectory };
+        return picker.ShowDialog(System.Windows.Application.Current.MainWindow) == true ? picker.FolderName : null;
+    }
     public bool Confirm(string title, string message)
     {
         var owner = System.Windows.Application.Current.MainWindow;

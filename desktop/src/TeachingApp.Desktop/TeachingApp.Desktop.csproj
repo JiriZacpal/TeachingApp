@@ -1,6 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <Content Include="..\..\..\tools\TeachingPresenter\*.py" Link="TeachingPresenter\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\..\..\tools\TeachingPresenter\requirements.txt" Link="TeachingPresenter\requirements.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <ProjectReference Include="..\TeachingApp.Application\TeachingApp.Application.csproj" />
     <ProjectReference Include="..\TeachingApp.Infrastructure\TeachingApp.Infrastructure.csproj" />
     <ProjectReference Include="..\TeachingApp.Integrations\TeachingApp.Integrations.csproj" />
@@ -14,8 +16,19 @@
     <PackageReference Include="Serilog.Sinks.File" Version="6.0.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Content Include="..\..\..\tools\notebook-exporter\exporter.py" Link="notebook-exporter\exporter.py" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\..\..\tools\notebook-exporter\README.md" Link="notebook-exporter\README.md" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\tools\notebook-exporter\assets\**\*" Link="notebook-exporter\assets\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\tools\notebook-exporter\reveal\dist\**\*" Link="notebook-exporter\reveal\dist\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\tools\notebook-exporter\reveal\plugin\**\*" Link="notebook-exporter\reveal\plugin\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\tools\notebook-exporter\requirements-lock.txt" Link="notebook-exporter\requirements-lock.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\tools\notebook-exporter\requirements.txt" Link="notebook-exporter\requirements.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <Version>0.2.0</Version>
     <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -23,3 +36,7 @@
   </PropertyGroup>
 
 </Project>
+
+
+
+

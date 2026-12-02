@@ -127,9 +127,25 @@ public partial class CoursesView : UserControl
     private async void CopyEdition(object sender, RoutedEventArgs e)
     {
         if (EditionGrid.SelectedItem is not EditionRow row || period.SelectedYear is null) { Status.Text = "Vyberte zdrojovou verzi a cílové období v záhlaví."; return; }
-        if (MessageBox.Show(Window.GetWindow(this), "Zkopírují se lekce a vazby materiálů. Zdrojové soubory budou sdílené; samostatná kopie složky zatím není dostupná. Pokračovat?", "Kopírování verze", MessageBoxButton.YesNo, MessageBoxImage.Information) != MessageBoxResult.Yes) return;
-        try { await copy.CopyAsync(row.Edition.Id, period.SelectedYear.Id, period.SelectedSemester.Value); await Reload(row.Edition.CourseId); }
-        catch (Exception ex) { Status.Text = ex.Message; }
+        var choice = MessageBox.Show(Window.GetWindow(this), "Ano: vytvořit samostatnou kopii souborů v nové složce.\nNe: sdílet původní soubory.\nZrušit: nic nekopírovat.", "Kopírování verze", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+        if (choice == MessageBoxResult.Cancel) return;
+        string? copiedPath = null;
+        try
+        {
+            if (choice == MessageBoxResult.Yes)
+            {
+                var source = await directories.GetAsync(row.Edition.Id) ?? throw new InvalidOperationException("Zdrojová verze nemá namapovanou složku.");
+                var picker = new OpenFolderDialog { Title = "Vyberte nadřazenou složku pro novou kopii", InitialDirectory = directories.Root };
+                if (picker.ShowDialog(Window.GetWindow(this)) != true) return;
+                Status.Text = "Kopírování souborů…";
+                copiedPath = await Task.Run(() => directories.CopyToNewFolderAsync(source, picker.FolderName));
+                await copy.CopyToFolderAsync(row.Edition.Id, period.SelectedYear.Id, period.SelectedSemester.Value, copiedPath);
+            }
+            else await copy.CopyAsync(row.Edition.Id, period.SelectedYear.Id, period.SelectedSemester.Value);
+            await Reload(row.Edition.CourseId);
+            Status.Text = copiedPath == null ? "Nová verze sdílí původní soubory." : "Samostatná kopie byla vytvořena ve složce " + copiedPath;
+        }
+        catch (Exception ex) { Status.Text = ex.Message + (copiedPath == null ? "" : " Zkopírované soubory zůstaly ve složce " + copiedPath + "."); }
     }
     private async void EditionSelected(object sender, SelectionChangedEventArgs e)
     {
